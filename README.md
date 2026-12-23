@@ -22,7 +22,7 @@ Recorded on real 120Hz hardware running [`example/`](example/README.md).
 
 | Controller-less Async (`SmartScroll.async`) | O(1) Memory Benchmark (60/60 RAM Cap) | Zero-Jump Bidirectional Chat (0.0px) |
 | :---: | :---: | :---: |
-| <img src="https://raw.githubusercontent.com/QuangNH0606/smart_scroll/main/doc/assets/gif/async_quickstart.gif" width="230" alt="SmartScroll.async demo" /> | <img src="https://raw.githubusercontent.com/QuangNH0606/smart_scroll/main/doc/assets/gif/memory_benchmark.gif" width="230" alt="O(1) Memory Benchmark demo" /> | <img src="https://raw.githubusercontent.com/QuangNH0606/smart_scroll/main/doc/assets/gif/bidirectional_chat.gif" width="230" alt="Bidirectional Chat demo" /> |
+| <img src="doc/assets/gif/async_quickstart.gif" width="230" alt="SmartScroll.async demo" /> | <img src="doc/assets/gif/memory_benchmark.gif" width="230" alt="O(1) Memory Benchmark demo" /> | <img src="doc/assets/gif/bidirectional_chat.gif" width="230" alt="Bidirectional Chat demo" /> |
 
 ## Installation
 
@@ -158,7 +158,7 @@ class _ControlledFeedPageState extends State<ControlledFeedPage> {
 
 | Platform Adaptive (iOS / Android) | WaterDrop & Bezier Presets | 120Hz Builder & Offset Notifier |
 | :---: | :---: | :---: |
-| <img src="https://raw.githubusercontent.com/QuangNH0606/smart_scroll/main/doc/assets/gif/indicator_adaptive.gif" width="230" alt="Platform Adaptive indicator" /> | <img src="https://raw.githubusercontent.com/QuangNH0606/smart_scroll/main/doc/assets/gif/indicator_presets.gif" width="230" alt="WaterDrop and Bezier indicators" /> | <img src="https://raw.githubusercontent.com/QuangNH0606/smart_scroll/main/doc/assets/gif/indicator_builder.gif" width="230" alt="120Hz Builder and headerOffsetNotifier" /> |
+| <img src="doc/assets/gif/indicator_adaptive.gif" width="230" alt="Platform Adaptive indicator" /> | <img src="doc/assets/gif/indicator_presets.gif" width="230" alt="WaterDrop and Bezier indicators" /> | <img src="doc/assets/gif/indicator_builder.gif" width="230" alt="120Hz Builder and headerOffsetNotifier" /> |
 
 | Indicator | Role | Notes |
 | :--- | :--- | :--- |
@@ -209,13 +209,13 @@ ValueListenableBuilder<double>(
 
 | E-Commerce GridView Pagination | Mailbox Swipe (`Dismissible` + Scroll) | Network Error & Retry Recovery |
 | :---: | :---: | :---: |
-| <img src="https://raw.githubusercontent.com/QuangNH0606/smart_scroll/main/doc/assets/gif/ecommerce_grid.gif" width="230" alt="E-Commerce GridView demo" /> | <img src="https://raw.githubusercontent.com/QuangNH0606/smart_scroll/main/doc/assets/gif/mailbox_swipe.gif" width="230" alt="Mailbox Swipe Inbox demo" /> | <img src="https://raw.githubusercontent.com/QuangNH0606/smart_scroll/main/doc/assets/gif/error_recovery.gif" width="230" alt="Error and Empty Recovery demo" /> |
+| <img src="doc/assets/gif/ecommerce_grid.gif" width="230" alt="E-Commerce GridView demo" /> | <img src="doc/assets/gif/mailbox_swipe.gif" width="230" alt="Mailbox Swipe Inbox demo" /> | <img src="doc/assets/gif/error_recovery.gif" width="230" alt="Error and Empty Recovery demo" /> |
 
 ## Advanced Layouts
 
 | Nested Multi-Tab (`NestedScrollView`) | Horizontal Axis (`Axis.horizontal`) | Second Floor (`TwoLevelHeader`) |
 | :---: | :---: | :---: |
-| <img src="https://raw.githubusercontent.com/QuangNH0606/smart_scroll/main/doc/assets/gif/nested_tabs.gif" width="230" alt="Nested Multi-Tab demo" /> | <img src="https://raw.githubusercontent.com/QuangNH0606/smart_scroll/main/doc/assets/gif/horizontal_axis.gif" width="230" alt="Horizontal Axis SmartScroll demo" /> | <img src="https://raw.githubusercontent.com/QuangNH0606/smart_scroll/main/doc/assets/gif/two_level.gif" width="230" alt="TwoLevel Second Floor demo" /> |
+| <img src="doc/assets/gif/nested_tabs.gif" width="230" alt="Nested Multi-Tab demo" /> | <img src="doc/assets/gif/horizontal_axis.gif" width="230" alt="Horizontal Axis SmartScroll demo" /> | <img src="doc/assets/gif/two_level.gif" width="230" alt="TwoLevel Second Floor demo" /> |
 
 ## Engine Guides
 
@@ -412,7 +412,7 @@ For animated or reorderable lists, place `SliverAnimatedList` or `SliverReordera
 
 </details>
 
-## Upgrading from v1.x
+## Upgrading from v1.0.x
 
 v1.1 is backward-compatible with v1.0.x. All existing `SmartScroll`, `RefreshController`, `RefreshConfiguration`, and indicator APIs remain unchanged. You can adopt `SmartScroll.async`, `enableVelocityAdaptivePrefetch`, `WindowedPaginationController`, and `SmartBidirectionalScroll` incrementally.
 

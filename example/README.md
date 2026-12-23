@@ -16,7 +16,7 @@ flutter run
 
 | Quick Start (`SmartScroll.async`) | Indicator Gallery | 120Hz Builder & Offset Notifier | Platform Adaptive HIG |
 | :---: | :---: | :---: | :---: |
-| <img src="https://raw.githubusercontent.com/QuangNH0606/smart_scroll/main/doc/assets/gif/async_quickstart.gif" width="180" alt="Quick Start Async" /> | <img src="https://raw.githubusercontent.com/QuangNH0606/smart_scroll/main/doc/assets/gif/indicator_presets.gif" width="180" alt="Indicator Gallery" /> | <img src="https://raw.githubusercontent.com/QuangNH0606/smart_scroll/main/doc/assets/gif/indicator_builder.gif" width="180" alt="Builder and Offset Notifier" /> | <img src="https://raw.githubusercontent.com/QuangNH0606/smart_scroll/main/doc/assets/gif/indicator_adaptive.gif" width="180" alt="Platform Adaptive HIG" /> |
+| <img src="../doc/assets/gif/async_quickstart.gif" width="180" alt="Quick Start Async" /> | <img src="../doc/assets/gif/indicator_presets.gif" width="180" alt="Indicator Gallery" /> | <img src="../doc/assets/gif/indicator_builder.gif" width="180" alt="Builder and Offset Notifier" /> | <img src="../doc/assets/gif/indicator_adaptive.gif" width="180" alt="Platform Adaptive HIG" /> |
 
 | Demo | Source File | Key APIs Demonstrated |
 | :--- | :--- | :--- |
@@ -31,7 +31,7 @@ flutter run
 
 | O(1) Memory Benchmark | Bidirectional Chat (0.0px) | Predictive Pre-fetch Feed | Physics Studio & HUD |
 | :---: | :---: | :---: | :---: |
-| <img src="https://raw.githubusercontent.com/QuangNH0606/smart_scroll/main/doc/assets/gif/memory_benchmark.gif" width="180" alt="O(1) Memory Benchmark" /> | <img src="https://raw.githubusercontent.com/QuangNH0606/smart_scroll/main/doc/assets/gif/bidirectional_chat.gif" width="180" alt="Bidirectional Chat" /> | <img src="https://raw.githubusercontent.com/QuangNH0606/smart_scroll/main/doc/assets/gif/predictive_prefetch.gif" width="180" alt="Predictive Prefetch Feed" /> | <img src="https://raw.githubusercontent.com/QuangNH0606/smart_scroll/main/doc/assets/gif/physics_studio.gif" width="180" alt="Physics Studio" /> |
+| <img src="../doc/assets/gif/memory_benchmark.gif" width="180" alt="O(1) Memory Benchmark" /> | <img src="../doc/assets/gif/bidirectional_chat.gif" width="180" alt="Bidirectional Chat" /> | <img src="../doc/assets/gif/predictive_prefetch.gif" width="180" alt="Predictive Prefetch Feed" /> | <img src="../doc/assets/gif/physics_studio.gif" width="180" alt="Physics Studio" /> |
 
 | Demo | Source File | Key APIs Demonstrated |
 | :--- | :--- | :--- |
@@ -46,11 +46,11 @@ flutter run
 
 | Storefront GridView | Live Markets Ticker | Mailbox Swipe Inbox |
 | :---: | :---: | :---: |
-| <img src="https://raw.githubusercontent.com/QuangNH0606/smart_scroll/main/doc/assets/gif/ecommerce_grid.gif" width="200" alt="Storefront GridView" /> | <img src="https://raw.githubusercontent.com/QuangNH0606/smart_scroll/main/doc/assets/gif/crypto_ticker.gif" width="200" alt="Live Markets Ticker" /> | <img src="https://raw.githubusercontent.com/QuangNH0606/smart_scroll/main/doc/assets/gif/mailbox_swipe.gif" width="200" alt="Mailbox Swipe Inbox" /> |
+| <img src="../doc/assets/gif/ecommerce_grid.gif" width="200" alt="Storefront GridView" /> | <img src="../doc/assets/gif/crypto_ticker.gif" width="200" alt="Live Markets Ticker" /> | <img src="../doc/assets/gif/mailbox_swipe.gif" width="200" alt="Mailbox Swipe Inbox" /> |
 
 | Catalog Search & Filter | Failure & Empty Recovery |
 | :---: | :---: |
-| <img src="https://raw.githubusercontent.com/QuangNH0606/smart_scroll/main/doc/assets/gif/catalog_search.gif" width="200" alt="Catalog Search and Filter" /> | <img src="https://raw.githubusercontent.com/QuangNH0606/smart_scroll/main/doc/assets/gif/error_recovery.gif" width="200" alt="Failure and Empty Recovery" /> |
+| <img src="../doc/assets/gif/catalog_search.gif" width="200" alt="Catalog Search and Filter" /> | <img src="../doc/assets/gif/error_recovery.gif" width="200" alt="Failure and Empty Recovery" /> |
 
 | Demo | Source File | Key APIs Demonstrated |
 | :--- | :--- | :--- |
@@ -67,7 +67,7 @@ flutter run
 
 | Nested Multi-Tab Profile | Sliver Hero Composition | Horizontal Axis Gallery | Second Floor (TwoLevel) |
 | :---: | :---: | :---: | :---: |
-| <img src="https://raw.githubusercontent.com/QuangNH0606/smart_scroll/main/doc/assets/gif/nested_tabs.gif" width="180" alt="Nested Multi-Tab Profile" /> | <img src="https://raw.githubusercontent.com/QuangNH0606/smart_scroll/main/doc/assets/gif/sliver_hero.gif" width="180" alt="Sliver Hero Composition" /> | <img src="https://raw.githubusercontent.com/QuangNH0606/smart_scroll/main/doc/assets/gif/horizontal_axis.gif" width="180" alt="Horizontal Axis Gallery" /> | <img src="https://raw.githubusercontent.com/QuangNH0606/smart_scroll/main/doc/assets/gif/two_level.gif" width="180" alt="Second Floor TwoLevel" /> |
+| <img src="../doc/assets/gif/nested_tabs.gif" width="180" alt="Nested Multi-Tab Profile" /> | <img src="../doc/assets/gif/sliver_hero.gif" width="180" alt="Sliver Hero Composition" /> | <img src="../doc/assets/gif/horizontal_axis.gif" width="180" alt="Horizontal Axis Gallery" /> | <img src="../doc/assets/gif/two_level.gif" width="180" alt="Second Floor TwoLevel" /> |
 
 | Demo | Source File | Key APIs Demonstrated |
 | :--- | :--- | :--- |
