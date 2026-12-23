@@ -3,9 +3,11 @@
 
 import 'dart:math' as math;
 
+// ignore: deprecated_member_use
 import 'package:flutter/cupertino.dart' show CupertinoSliverNavigationBar;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart' show SliverAppBar;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
@@ -539,6 +541,7 @@ class SmartScrollState extends State<SmartScroll> {
 
       if (childView is ScrollView) {
         primary = primary ?? childView.primary;
+        // ignore: deprecated_member_use
         cacheExtent = cacheExtent ?? childView.cacheExtent;
         key = key ?? childView.key;
         semanticChildCount = semanticChildCount ?? childView.semanticChildCount;
@@ -556,6 +559,7 @@ class SmartScrollState extends State<SmartScroll> {
       }
       body = CustomScrollView(
         controller: scrollController,
+        // ignore: deprecated_member_use
         cacheExtent: cacheExtent,
         key: key,
         scrollDirection: scrollDirection ?? Axis.vertical,

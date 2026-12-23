@@ -1,5 +1,6 @@
 // ignore_for_file: sort_constructors_first, use_late_for_private_fields_and_variables
 
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart'
     hide RefreshIndicator, RefreshIndicatorState;
 import '../internals/indicator_wrap.dart';

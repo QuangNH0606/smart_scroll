@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+// ignore: deprecated_member_use
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -457,6 +458,7 @@ class SmartBidirectionalScrollState<T>
                 scrollDirection: widget.scrollDirection,
                 reverse: widget.reverse,
                 anchor: widget.anchor,
+                // ignore: deprecated_member_use
                 cacheExtent: widget.cacheExtent,
                 center: _centerSliverKey,
                 physics: mergedPhysics,
