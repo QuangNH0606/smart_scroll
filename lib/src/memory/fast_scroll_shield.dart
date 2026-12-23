@@ -7,7 +7,7 @@ import '../smart_refresher.dart';
 /// and OS memory-pressure warnings.
 ///
 /// When an item enters the viewport while scroll velocity exceeds
-/// [velocityThreshold] (default `2600 px/s`), [FastScrollShield] renders a
+/// [velocityThreshold] (default `4200 px/s`), [FastScrollShield] renders a
 /// lightweight [placeholder] instead of decoding heavy network/file images or
 /// mounting complex subtrees that will leave the screen in `< 16ms`. As soon as
 /// scroll velocity decelerates below [velocityThreshold] (or scrolling stops),

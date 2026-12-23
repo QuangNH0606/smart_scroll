@@ -7,10 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.1.0]
 
+Requires Flutter 3.27 or later.
+
 ### Added
 - **Sliding-Window Pagination (`WindowedPaginationController` & `WindowedSliverList`)**: Keeps at most `maxItemsInMemory` item models in RAM. Adding or evicting a page neither recreates mounted items nor moves them, including variable-height items on both axes. `loadRange` reloads evicted items when the user scrolls to them, with `placeholderBuilder` meanwhile, automatic retries and page-aligned ranges.
 - **Zero-Jump Bidirectional Infinite Scroll (`SmartBidirectionalScroll`)**: Powered by Flutter's dual-sliver `center` anchor protocol so prepending variable-height chat/timeline history items produces an exact `0.0px` viewport shift without manual height measurement or `jumpTo` hacks.
-- **Fast-Fling Memory Shield & Lifecycle Governor (`FastScrollShield`, `SmartScrollMemoryGovernor`)**: Defers heavy subtree/image hydration when fling velocity exceeds threshold (`2600 px/s` default), hydrates immediately upon deceleration, and trims `ImageCache` automatically on OS `didHaveMemoryPressure` signals.
+- **Fast-Fling Memory Shield & Lifecycle Governor (`FastScrollShield`, `SmartScrollMemoryGovernor`)**: Defers heavy subtree/image hydration when fling velocity exceeds threshold (`4200 px/s` default), hydrates immediately upon deceleration, and trims `ImageCache` automatically on OS `didHaveMemoryPressure` signals.
 - **Velocity-Adaptive Time-To-Edge Prefetching**: Added `enableVelocityAdaptivePrefetch`, `estimatedFetchDuration`, and `maxPredictiveThreshold` to `RefreshConfiguration` plus per-widget `enablePredictiveLoading` (enabled by default in `SmartScroll.async`). Dynamically scales prefetch lead distance using live smoothed scroll velocity and rolling EMA fetch RTT.
 - **Controller-less Async & Declarative Lifecycle Views (`SmartScroll.async`)**: Auto-managed `RefreshController` lifecycle with automatic `completed` / `noMore` / `failed` transitions, race-safe request epochs, and viewport-filling `initialLoadingBuilder`, `emptyBuilder`, and `initialErrorBuilder` slots that keep pull-to-refresh active.
 - **Desktop/Web Mouse-Wheel & Programmatic Scroll Pagination**: `LoadIndicatorState` now triggers seamlessly during `DrivenScrollActivity` (`animateTo`, smooth mouse wheels) and discrete `PointerScrollEvent` ticks, not just touch drag/ballistic flings.
