@@ -1,24 +1,22 @@
 // ignore_for_file: avoid_bool_literals_in_conditional_expressions
+// ignore_for_file: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
 
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/gestures.dart' show kMinFlingVelocity;
-
 import 'package:flutter/widgets.dart';
 import 'package:smart_scroll/smart_scroll.dart';
 import 'package:smart_scroll/src/internals/slivers.dart';
 
-/// a scrollPhysics for config refresh scroll effect,enable viewport out of edge whatever physics it is
-/// in [ClampingScrollPhysics], it doesn't allow to flip out of edge,but in RefreshPhysics,it will allow to do that,
-/// by parent physics passing,it also can attach the different of iOS and Android different scroll effect
-/// it also handles interception scrolling when refreshed, or when the second floor is open and closed.
-/// with [SpringDescription] passing,you can custom spring back animate,the more paramter can be setting in [RefreshConfiguration]
+/// A [ScrollPhysics] for configuring refresh and overscroll effects across platforms.
 ///
-/// see also:
-///
-/// * [RefreshConfiguration], a configuration for Controlling how SmartScroll widgets behave in a subtree
+/// Features:
+/// - iOS UIKit standard non-linear rubber-band friction curve (0.55 elasticity coefficient).
+/// - Platform-calibrated fling momentum and velocity thresholds (supporting 120Hz ProMotion).
+/// - Clean physics composition without modifying [runtimeType].
+/// - Ballistic simulation integration with custom [SpringDescription].
 // ignore: MUST_BE_IMMUTABLE
 class RefreshPhysics extends ScrollPhysics {
   final double? maxOverScrollExtent, maxUnderScrollExtent;
@@ -27,46 +25,78 @@ class RefreshPhysics extends ScrollPhysics {
   final double? dragSpeedRatio;
   final bool? enableScrollWhenTwoLevel, enableScrollWhenRefreshCompleted;
   final RefreshController? controller;
+
+  /// `0` makes [applyTo] return an equivalent physics of a different type, which
+  /// forces [Scrollable] to adopt changed settings on its live [ScrollPosition].
   final int? updateFlag;
 
   /// Cached config values to avoid per-frame InheritedWidget lookup.
   /// Populated from RefreshConfiguration in _getScrollPhysics() and
-  /// preserved through applyTo(). Safe because physics is recreated
-  /// when config changes (via didChangeDependencies).
+  /// preserved through applyTo().
   final bool enableLoadingWhenNoData;
   final bool hideFooterWhenNotFull;
 
-  const RefreshPhysics(
-      {super.parent,
-      this.updateFlag,
-      this.maxUnderScrollExtent,
-      this.springDescription,
-      this.controller,
-      this.dragSpeedRatio,
-      this.topHitBoundary,
-      this.bottomHitBoundary,
-      this.enableScrollWhenRefreshCompleted,
-      this.enableScrollWhenTwoLevel,
-      this.maxOverScrollExtent,
-      this.enableLoadingWhenNoData = false,
-      this.hideFooterWhenNotFull = false});
+  const RefreshPhysics({
+    super.parent,
+    this.updateFlag,
+    this.maxUnderScrollExtent,
+    this.springDescription,
+    this.controller,
+    this.dragSpeedRatio,
+    this.topHitBoundary,
+    this.bottomHitBoundary,
+    this.enableScrollWhenRefreshCompleted,
+    this.enableScrollWhenTwoLevel,
+    this.maxOverScrollExtent,
+    this.enableLoadingWhenNoData = false,
+    this.hideFooterWhenNotFull = false,
+  });
+
+  /// Whether every setting other than [parent], [controller] and [updateFlag]
+  /// matches [other].
+  bool hasSameSettingsAs(RefreshPhysics other) {
+    final SpringDescription? a = springDescription;
+    final SpringDescription? b = other.springDescription;
+    return a?.mass == b?.mass &&
+        a?.stiffness == b?.stiffness &&
+        a?.damping == b?.damping &&
+        dragSpeedRatio == other.dragSpeedRatio &&
+        maxOverScrollExtent == other.maxOverScrollExtent &&
+        maxUnderScrollExtent == other.maxUnderScrollExtent &&
+        topHitBoundary == other.topHitBoundary &&
+        bottomHitBoundary == other.bottomHitBoundary &&
+        enableScrollWhenTwoLevel == other.enableScrollWhenTwoLevel &&
+        enableScrollWhenRefreshCompleted ==
+            other.enableScrollWhenRefreshCompleted &&
+        enableLoadingWhenNoData == other.enableLoadingWhenNoData &&
+        hideFooterWhenNotFull == other.hideFooterWhenNotFull;
+  }
+
+  /// Copies this physics with a different [updateFlag].
+  RefreshPhysics withUpdateFlag(int flag) => _copy(parent, flag);
 
   @override
-  RefreshPhysics applyTo(ScrollPhysics? ancestor) {
-    return RefreshPhysics(
-        parent: buildParent(ancestor),
-        updateFlag: updateFlag,
-        springDescription: springDescription,
-        dragSpeedRatio: dragSpeedRatio,
-        enableScrollWhenTwoLevel: enableScrollWhenTwoLevel,
-        topHitBoundary: topHitBoundary,
-        bottomHitBoundary: bottomHitBoundary,
-        controller: controller,
-        enableScrollWhenRefreshCompleted: enableScrollWhenRefreshCompleted,
-        maxUnderScrollExtent: maxUnderScrollExtent,
-        maxOverScrollExtent: maxOverScrollExtent,
-        enableLoadingWhenNoData: enableLoadingWhenNoData,
-        hideFooterWhenNotFull: hideFooterWhenNotFull);
+  RefreshPhysics applyTo(ScrollPhysics? ancestor) =>
+      _copy(buildParent(ancestor), updateFlag);
+
+  RefreshPhysics _copy(ScrollPhysics? parent, int? updateFlag) {
+    final create =
+        updateFlag == 0 ? _AlternateRefreshPhysics.new : RefreshPhysics.new;
+    return create(
+      parent: parent,
+      updateFlag: updateFlag,
+      springDescription: springDescription,
+      dragSpeedRatio: dragSpeedRatio,
+      enableScrollWhenTwoLevel: enableScrollWhenTwoLevel,
+      topHitBoundary: topHitBoundary,
+      bottomHitBoundary: bottomHitBoundary,
+      controller: controller,
+      enableScrollWhenRefreshCompleted: enableScrollWhenRefreshCompleted,
+      maxUnderScrollExtent: maxUnderScrollExtent,
+      maxOverScrollExtent: maxOverScrollExtent,
+      enableLoadingWhenNoData: enableLoadingWhenNoData,
+      hideFooterWhenNotFull: hideFooterWhenNotFull,
+    );
   }
 
   @override
@@ -77,27 +107,11 @@ class RefreshPhysics extends ScrollPhysics {
     return true;
   }
 
-  // to detect physics changes. Flutter's ScrollableState compares
-  // oldPhysics.runtimeType != newPhysics.runtimeType to decide whether to
-  // recreate the ScrollPosition. By alternating between RefreshPhysics and
-  // BouncingScrollPhysics types via updateFlag, we force ScrollPosition
-  // updates when enablePullDown/enablePullUp state changes.
-  //
-  // WARNING: This breaks `is` operator checks, debugPrint, and reflection.
-  // There is no clean alternative until Flutter exposes a `shouldUpdate()`
-  // hook on ScrollPhysics. This pattern is also used by flutter_pulltorefresh
-  // and easy_refresh libraries.
-  @override
-  Type get runtimeType {
-    if (updateFlag == 0) {
-      return RefreshPhysics;
-    } else {
-      return BouncingScrollPhysics;
-    }
-  }
-
   @override
   double applyPhysicsToUserOffset(ScrollMetrics position, double offset) {
+    if (controller?.headerMode == null) {
+      return super.applyPhysicsToUserOffset(position, offset);
+    }
     final headerModeValue = controller!.headerMode!.value;
     if (headerModeValue == RefreshStatus.twoLeveling) {
       if (offset > 0.0) {
@@ -109,100 +123,122 @@ class RefreshPhysics extends ScrollPhysics {
         return parent!.applyPhysicsToUserOffset(position, offset);
       }
     }
-    if (position.outOfRange || headerModeValue == RefreshStatus.twoLeveling) {
-      final double overScrollPastStart =
-          math.max(position.minScrollExtent - position.pixels, 0.0);
-      final double overScrollPastEnd = math.max(
-          position.pixels -
-              (headerModeValue == RefreshStatus.twoLeveling
-                  ? 0.0
-                  : position.maxScrollExtent),
-          0.0);
-      final double overScrollPast =
-          math.max(overScrollPastStart, overScrollPastEnd);
-      final bool easing = (overScrollPastStart > 0.0 && offset < 0.0) ||
-          (overScrollPastEnd > 0.0 && offset > 0.0);
-
-      final double friction = easing
-          // Apply less resistance when easing the overscroll vs tensioning.
-          ? frictionFactor(
-              (overScrollPast - offset.abs()) / position.viewportDimension)
-          : frictionFactor(overScrollPast / position.viewportDimension);
-      final double direction = offset.sign;
-      return direction *
-          _applyFriction(overScrollPast, offset.abs(), friction) *
-          (dragSpeedRatio ?? 1.0);
+    if (headerModeValue != RefreshStatus.twoLeveling) {
+      return _applyRubberBand(position, offset);
     }
-    return super.applyPhysicsToUserOffset(position, offset);
+    // The secondary floor treats everything below its top edge as overscroll.
+    final double pastStart =
+        math.max(0.0, position.minScrollExtent - position.pixels);
+    final double pastEnd = math.max(0.0, position.pixels);
+    return offset.sign *
+        RubberBandMath.applyExactRubberBandDelta(
+          extentOutside: math.max(pastStart, pastEnd),
+          absDelta: offset.abs(),
+          dimension: position.viewportDimension,
+          isEasing: (pastStart > 0.0 && offset < 0.0) ||
+              (pastEnd > 0.0 && offset > 0.0),
+        ) *
+        (dragSpeedRatio ?? 1.0);
   }
 
-  static double _applyFriction(
-      double extentOutside, double absDelta, double gamma) {
-    assert(absDelta > 0);
-    double total = 0.0;
-    if (extentOutside > 0) {
-      final double deltaToLimit = extentOutside / gamma;
-      if (absDelta < deltaToLimit) {
-        return absDelta * gamma;
-      }
-      total += extentOutside;
-      absDelta -= deltaToLimit;
+  /// Splits [offset] at the edges it crosses, so the result only depends on how far
+  /// the finger moved and not on how many events reported that movement:
+  /// returning from the opposite edge (1:1), moving through content, then
+  /// stretching past the edge with resistance.
+  double _applyRubberBand(ScrollMetrics position, double offset) {
+    if (offset == 0.0) return 0.0;
+    final double min = position.minScrollExtent;
+    final double max = position.maxScrollExtent;
+    final double pixels = position.pixels;
+    final bool towardStart = offset > 0.0;
+    final double ratio = dragSpeedRatio ?? 1.0;
+
+    final double returning =
+        math.max(0.0, towardStart ? pixels - max : min - pixels);
+    final double inside = math.max(
+        0.0,
+        towardStart
+            ? math.min(pixels, max) - min
+            : max - math.max(pixels, min));
+    final double outside =
+        math.max(0.0, towardStart ? min - pixels : pixels - max);
+
+    double finger = offset.abs();
+    if (returning == 0.0 && finger <= inside) {
+      return super.applyPhysicsToUserOffset(position, offset);
     }
-    return total + absDelta;
+
+    double moved = 0.0;
+    if (returning > 0.0) {
+      final double used = math.min(finger, returning / ratio);
+      moved += used * ratio;
+      finger -= used;
+    }
+    final double through = math.min(finger, inside);
+    moved += through;
+    finger -= through;
+
+    if (finger > 0.0) {
+      // Edges that cannot stretch (e.g. Android's trailing edge) report the whole
+      // drag as overscroll, which drives the platform glow / stretch effect.
+      final bool canStretch = outside > 0.0 ||
+          applyBoundaryConditions(
+                  position, towardStart ? min - 1.0 : max + 1.0) ==
+              0.0;
+      moved += canStretch
+          ? ratio *
+              RubberBandMath.applyExactRubberBandDelta(
+                extentOutside: outside,
+                absDelta: finger,
+                dimension: position.viewportDimension,
+              )
+          : finger;
+    }
+    return offset.sign * moved;
   }
 
+  /// Calculates the friction factor for overscroll.
+  /// Deprecated: Use [RubberBandMath.frictionFactor] instead.
+  @Deprecated('Use RubberBandMath.frictionFactor directly')
   double frictionFactor(double overScrollFraction) {
-    final double val = 1 - overScrollFraction;
-    return 0.52 * val * val;
+    final double val = (1.0 - overScrollFraction).clamp(0.0, 1.0);
+    return 0.55 * val * val;
   }
 
-  // ── Fling behavior overrides ──────────────────────────────────────
-  // These ensure consistent scroll feel even though RefreshPhysics
-  // sits in the physics chain with a runtimeType hack that can
-  // break parent delegation.
+  // ─── Fling and momentum behavior ──────────────────────────────────────
 
   /// iOS momentum stacking: repeated quick flings accumulate speed.
-  /// Without this override, the runtimeType hack can break the
-  /// parent chain and lose momentum transfer between flings.
-  ///
-  /// Formula from Flutter's BouncingScrollPhysics — empirically
-  /// calibrated against native iOS UIScrollView:
-  ///   velocity_carry = sign * min(0.000816 * |v|^1.967, 40000)
+  /// Uses empirical Apple UIScrollView momentum formula via [RubberBandMath].
   @override
   double carriedMomentum(double existingVelocity) {
-    return existingVelocity.sign *
-        math.min(
-          0.000816 * math.pow(existingVelocity.abs(), 1.967).toDouble(),
-          40000.0,
-        );
+    return RubberBandMath.computeCarriedMomentum(existingVelocity);
   }
 
   /// Minimum velocity required to trigger a fling animation.
-  /// BouncingScrollPhysics uses 2x the default to require more
-  /// deliberate gestures (matching iOS feel).
-  /// Explicit override prevents the runtimeType hack from
-  /// accidentally falling back to the wrong threshold.
+  /// iOS requires a higher threshold (2x) for more deliberate fling gestures.
   @override
   double get minFlingVelocity {
     switch (defaultTargetPlatform) {
       case TargetPlatform.iOS:
       case TargetPlatform.macOS:
-        // iOS: higher threshold = more deliberate flings required
         return kMinFlingVelocity * 2.0;
       default:
-        // Android/others: standard threshold
         return kMinFlingVelocity;
     }
   }
 
   /// Filters out unintentional scroll from natural finger-lift motion.
-  /// 3.5 pixels is the iOS-calibrated threshold from BouncingScrollPhysics.
+  /// 3.5 pixels is the calibrated threshold from BouncingScrollPhysics.
   @override
   double get dragStartDistanceMotionThreshold => 3.5;
 
   @override
   double applyBoundaryConditions(ScrollMetrics position, double value) {
-    final ScrollPosition scrollPosition = position as ScrollPosition;
+    if (controller?.headerMode == null) {
+      return 0.0;
+    }
+    final ScrollPosition? scrollPosition =
+        position is ScrollPosition ? position : null;
     final headerModeValue = controller!.headerMode!.value;
     final bool notFull = position.minScrollExtent == position.maxScrollExtent;
 
@@ -254,48 +290,48 @@ class RefreshPhysics extends ScrollPhysics {
     }
 
     final double topBoundary =
-        position.minScrollExtent - maxOverScrollExtent! - topExtra;
+        position.minScrollExtent - (maxOverScrollExtent ?? 0.0) - topExtra;
     final double bottomBoundary =
-        position.maxScrollExtent + maxUnderScrollExtent! + bottomExtra;
+        position.maxScrollExtent + (maxUnderScrollExtent ?? 0.0) + bottomExtra;
 
-    // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
-    if (scrollPosition.activity is BallisticScrollActivity) {
-      if (topHitBoundary != double.infinity) {
-        if (value < -topHitBoundary! && -topHitBoundary! <= position.pixels) {
-          // hit top edge
-          return value + topHitBoundary!;
+    if (scrollPosition != null &&
+        scrollPosition.activity is BallisticScrollActivity) {
+      if (topHitBoundary != null && topHitBoundary != double.infinity) {
+        final double boundary = position.minScrollExtent - topHitBoundary!;
+        if (value < boundary && boundary <= position.pixels) {
+          return value - boundary;
         }
       }
-      if (bottomHitBoundary != double.infinity) {
+      if (bottomHitBoundary != null && bottomHitBoundary != double.infinity) {
         if (position.pixels < bottomHitBoundary! + position.maxScrollExtent &&
             bottomHitBoundary! + position.maxScrollExtent < value) {
-          // hit bottom edge
           return value - bottomHitBoundary! - position.maxScrollExtent;
         }
       }
     }
-    if (maxOverScrollExtent != double.infinity &&
+    if (maxOverScrollExtent != null &&
+        maxOverScrollExtent != double.infinity &&
         value < topBoundary &&
         topBoundary < position.pixels) {
-      // hit top edge
       return value - topBoundary;
     }
-    if (maxUnderScrollExtent != double.infinity &&
+    if (maxUnderScrollExtent != null &&
+        maxUnderScrollExtent != double.infinity &&
         position.pixels < bottomBoundary &&
         bottomBoundary < value) {
-      // hit bottom edge
       return value - bottomBoundary;
     }
 
-    // check user is dragging,it is import,some devices may not bounce with different frame and time,bouncing return the different velocity
-    // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
-    if (scrollPosition.activity is DragScrollActivity) {
-      if (maxOverScrollExtent != double.infinity &&
+    if (scrollPosition != null &&
+        scrollPosition.activity is DragScrollActivity) {
+      if (maxOverScrollExtent != null &&
+          maxOverScrollExtent != double.infinity &&
           value < position.pixels &&
           position.pixels <= topBoundary) {
         return value - position.pixels;
       }
-      if (maxUnderScrollExtent != double.infinity &&
+      if (maxUnderScrollExtent != null &&
+          maxUnderScrollExtent != double.infinity &&
           bottomBoundary <= position.pixels &&
           position.pixels < value) {
         return value - position.pixels;
@@ -307,6 +343,9 @@ class RefreshPhysics extends ScrollPhysics {
   @override
   Simulation? createBallisticSimulation(
       ScrollMetrics position, double velocity) {
+    if (controller?.headerMode == null) {
+      return super.createBallisticSimulation(position, velocity);
+    }
     final bool enablePullDown = controller?.headerIndicatorState != null;
     final bool enablePullUp = controller?.footerIndicatorState != null;
 
@@ -323,6 +362,27 @@ class RefreshPhysics extends ScrollPhysics {
     }
     if ((position.pixels > 0 && headerModeValue == RefreshStatus.twoLeveling) ||
         position.outOfRange) {
+      // Front-style headers (Android PlatformHeader / MaterialClassicHeader)
+      // pin content while overscrolled, so the ONLY visible motion of the list
+      // is the spring overshooting past the leading edge into content after
+      // release (~2px wobble with the default underdamped spring). Settle
+      // exactly at the edge instead; the configured spring is kept intact.
+      final bool frontStyleLeadingReturn =
+          headerModeValue != RefreshStatus.twoLeveling &&
+              position.pixels < position.minScrollExtent &&
+              controller?.headerIndicatorState?.widget.refreshStyle ==
+                  RefreshStyle.Front;
+      if (frontStyleLeadingReturn) {
+        return LeadingEdgeSettlingSimulation(
+          spring: springDescription ?? spring,
+          position: position.pixels,
+          velocity: velocity,
+          leadingExtent: position.minScrollExtent,
+          trailingExtent: position.maxScrollExtent,
+          // ignore: deprecated_member_use
+          tolerance: tolerance,
+        );
+      }
       return BouncingScrollSimulation(
         spring: springDescription ?? spring,
         position: position.pixels,
@@ -337,4 +397,50 @@ class RefreshPhysics extends ScrollPhysics {
     }
     return super.createBallisticSimulation(position, velocity);
   }
+}
+
+/// Behaves exactly like [RefreshPhysics]; see [RefreshPhysics.updateFlag].
+class _AlternateRefreshPhysics extends RefreshPhysics {
+  const _AlternateRefreshPhysics({
+    super.parent,
+    super.updateFlag,
+    super.maxUnderScrollExtent,
+    super.springDescription,
+    super.controller,
+    super.dragSpeedRatio,
+    super.topHitBoundary,
+    super.bottomHitBoundary,
+    super.enableScrollWhenRefreshCompleted,
+    super.enableScrollWhenTwoLevel,
+    super.maxOverScrollExtent,
+    super.enableLoadingWhenNoData,
+    super.hideFooterWhenNotFull,
+  });
+}
+
+/// A [BouncingScrollSimulation] that springs back from leading overscroll but
+/// never overshoots past the leading edge into content.
+///
+/// The configured [spring] is preserved; motion simply comes to rest exactly at
+/// [leadingExtent] the moment the spring first reaches it.
+class LeadingEdgeSettlingSimulation extends BouncingScrollSimulation {
+  LeadingEdgeSettlingSimulation({
+    required super.spring,
+    required super.position,
+    required super.velocity,
+    required super.leadingExtent,
+    required super.trailingExtent,
+    super.tolerance,
+  });
+
+  @override
+  double x(double time) => math.min(super.x(time), leadingExtent);
+
+  @override
+  double dx(double time) =>
+      super.x(time) >= leadingExtent ? 0.0 : super.dx(time);
+
+  @override
+  bool isDone(double time) =>
+      super.x(time) >= leadingExtent - tolerance.distance || super.isDone(time);
 }

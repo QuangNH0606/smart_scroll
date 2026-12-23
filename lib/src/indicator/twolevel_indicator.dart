@@ -1,3 +1,4 @@
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:smart_scroll/smart_scroll.dart';
 
@@ -36,7 +37,7 @@ enum TwoLevelDisplayAlignment { fromTop, fromCenter, fromBottom }
 ///     color: Colors.white,
 ///    ),
 ///   onTap: () {
-///     SmartScroll.of(context).controller.twoLevelComplete();
+///     SmartScroll.ofState(context)!.effectiveController.twoLevelComplete();
 ///   },
 ///   ),
 ///   alignment: Alignment.bottomLeft,
@@ -126,7 +127,8 @@ class TwoLevelHeader extends StatelessWidget {
       iconPos: iconPos,
       outerBuilder: (child) {
         final RefreshStatus? mode =
-            SmartScroll.of(context)!.controller.headerStatus;
+            SmartScroll.ofState(context)?.effectiveController.headerStatus ??
+                SmartScroll.of(context)!.controller.headerStatus;
         final bool isTwoLevel = (mode == RefreshStatus.twoLevelClosing ||
             mode == RefreshStatus.twoLeveling ||
             mode == RefreshStatus.twoLevelOpening);

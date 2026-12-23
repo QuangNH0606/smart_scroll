@@ -1,170 +1,143 @@
 // ignore_for_file: constant_identifier_names
+// ignore_for_file: invalid_use_of_protected_member
 
-import 'dart:async';
+import 'dart:math' as math;
 
+// ignore: deprecated_member_use
+import 'package:flutter/cupertino.dart' show CupertinoSliverNavigationBar;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart' show SliverAppBar;
+import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
-import 'package:smart_scroll/src/internals/slivers.dart';
 
+import 'core/enums.dart';
+import 'core/refresh_configuration.dart';
+import 'core/refresh_controller.dart';
 import 'indicator/classic_indicator.dart';
 import 'indicator/material_indicator.dart';
 import 'internals/indicator_wrap.dart';
 import 'internals/refresh_physics.dart';
+import 'internals/slivers.dart';
 
-// ignore_for_file: INVALID_USE_OF_PROTECTED_MEMBER
-// ignore_for_file: INVALID_USE_OF_VISIBLE_FOR_TESTING_MEMBER
-// ignore_for_file: DEPRECATED_MEMBER_USE
+// Re-export core types for 100% backward compatibility
+export 'core/enums.dart';
+export 'core/refresh_configuration.dart';
+export 'core/refresh_controller.dart';
+export 'core/refresh_notifier.dart';
 
-/// when viewport not full one page, for different state,whether it should follow the content
-typedef OnTwoLevel = void Function(bool isOpen);
-
-/// when viewport not full one page, for different state,whether it should follow the content
-typedef ShouldFollowContent = bool Function(LoadStatus? status);
-
-/// global default indicator builder
-typedef IndicatorBuilder = Widget Function();
-
-/// a builder for attaching refresh function with the physics
-typedef RefresherBuilder = Widget Function(
-    BuildContext context, RefreshPhysics physics);
-
-/// header state
-enum RefreshStatus {
-  /// is canceled or after done and the sliver retracted away.
-  idle,
-
-  /// Dragged far enough that the onRefresh callback will callback
-  canRefresh,
-
-  /// the indicator is refreshing,waiting for the finish callback
-  refreshing,
-
-  /// the indicator refresh completed
-  completed,
-
-  /// the indicator refresh failed
-  failed,
-
-  ///  Dragged far enough that the onTwoLevel callback will callback
-  canTwoLevel,
-
-  ///  indicator is opening twoLevel
-  twoLevelOpening,
-
-  /// indicator is in twoLevel
-  twoLeveling,
-
-  ///  indicator is closing twoLevel
-  twoLevelClosing
-}
-
-///  footer state
-enum LoadStatus {
-  /// Initial state, which can be triggered loading more by gesture pull up
-  idle,
-
-  canLoading,
-
-  /// indicator is loading more data
-  loading,
-
-  /// indicator is no more data to loading,this state doesn't allow to load more whatever
-  noMore,
-
-  /// indicator load failed,Initial state, which can be click retry,If you need to pull up trigger load more,you should set enableLoadingWhenFailed = true in RefreshConfiguration
-  failed
-}
-
-/// header indicator display style
-enum RefreshStyle {
-  // indicator box always follow content
-  Follow,
-  // indicator box follow content,When the box reaches the top and is fully visible, it does not follow content.
-  UnFollow,
-
-  /// Let the indicator size zoom in with the boundary distance,look like showing behind the content
-  Behind,
-
-  /// this style just like flutter RefreshIndicator,showing above the content
-  Front
-}
-
-/// footer indicator display style
-enum LoadStyle {
-  /// indicator always own layoutExtent whatever the state
-  ShowAlways,
-
-  /// indicator always own 0.0 layoutExtent whatever the state
-  HideAlways,
-
-  /// indicator always own layoutExtent when loading state, the other state is 0.0 layoutExtent
-  ShowWhenLoading
-}
-
-/// This is the most important component that provides drop-down refresh and up loading.
-/// [RefreshController] must not be null,Only one controller to one SmartScroll
+/// The core [SmartScroll] widget providing pull-to-refresh and infinite scroll pagination.
 ///
-/// header,I have finished a lot indicators,you can checkout [ClassicHeader],[WaterDropMaterialHeader],[MaterialClassicHeader],[WaterDropHeader],[BezierCircleHeader]
-/// footer,[ClassicFooter]
-///If you need to custom header or footer,You should check out [CustomHeader] or [CustomFooter]
-///
-/// See also:
-///
-/// * [RefreshConfiguration], A global configuration for all SmartScroll in subtrees
-///
-/// * [RefreshController], A controller controll header and footer  indicators state
+/// Supports:
+/// - iOS UIKit rubber-banding & Android Stretch physics.
+/// - Predictive pre-fetching pagination before reaching the bottom.
+/// - Custom headers and footers with platform-adaptive defaults.
+/// - Full backward compatibility with `SmartRefresher` workflows.
 class SmartScroll extends StatefulWidget {
-  /// creates a widget help attach the refresh and load more function
-  /// controller must not be null,
-  /// child is your refresh content,Note that there's a big difference between children inheriting from ScrollView or not.
-  /// If child is extends ScrollView,inner will get the slivers from ScrollView,if not,inner will wrap child into SliverToBoxAdapter.
-  /// If your child inner container Scrollable,please consider about converting to Sliver,and use CustomScrollView,or use [builder] constructor
-  /// such as AnimatedList,RecordableList,doesn't allow to put into child,it will wrap it into SliverToBoxAdapter
-  /// If you don't need pull down refresh ,just enablePullDown = false,
-  /// If you  need pull up load ,just enablePullUp = true
-  const SmartScroll(
-      {super.key,
-      required this.controller,
-      this.child,
-      this.slivers,
-      this.header,
-      this.footer,
-      this.enablePullDown = true,
-      this.enablePullUp = false,
-      this.enableTwoLevel = false,
-      this.onRefresh,
-      this.onLoading,
-      this.onTwoLevel,
-      this.refreshTimeout,
-      this.loadTimeout,
-      this.dragStartBehavior,
-      this.primary,
-      this.cacheExtent,
-      this.semanticChildCount,
-      this.reverse,
-      this.physics,
-      this.scrollDirection,
-      this.scrollController})
-      : builder = null;
+  const SmartScroll({
+    super.key,
+    required this.controller,
+    this.child,
+    this.slivers,
+    this.leadingSliverCount,
+    this.header,
+    this.footer,
+    this.enablePullDown = true,
+    this.enablePullUp = false,
+    this.enableTwoLevel = false,
+    this.enablePredictiveLoading,
+    this.onRefresh,
+    this.onLoading,
+    this.onAsyncRefresh,
+    this.onAsyncLoading,
+    this.onTwoLevel,
+    this.isInitialLoading = false,
+    this.isEmpty = false,
+    this.initialError,
+    this.initialLoadingBuilder,
+    this.emptyBuilder,
+    this.initialErrorBuilder,
+    this.refreshTimeout,
+    this.loadTimeout,
+    this.dragStartBehavior,
+    this.primary,
+    this.cacheExtent,
+    this.semanticChildCount,
+    this.reverse,
+    this.physics,
+    this.scrollDirection,
+    this.scrollController,
+  })  : assert(leadingSliverCount == null || leadingSliverCount >= 0),
+        builder = null;
 
-  /// creates a widget help attach the refresh and load more function
-  /// controller must not be null,builder must not be null
-  /// this constructor use to handle some special third party widgets,this widget need to pass slivers ,but they are
-  /// not extends ScrollView,so my widget inner will wrap child to SliverToBoxAdapter,which cause scrollable wrapping scrollable.
-  /// for example,NestedScrollView is a StalessWidget,it's headerSliversbuilder can return a slivers array,So if we want to do
-  /// refresh above NestedScrollVIew,we must use this constrctor to implements refresh above NestedScrollView,but for now,NestedScrollView
-  /// can not support overscroll out of edge
-  // ignore: use_super_parameters
+  /// Ergonomic async constructor with optional [controller], out-of-the-box
+  /// velocity-adaptive predictive loading, first-page lifecycle builders
+  /// ([initialLoadingBuilder], [emptyBuilder], [initialErrorBuilder]), and
+  /// automatic completion / failure / no-more state transitions.
+  SmartScroll.async({
+    super.key,
+    RefreshController? controller,
+    this.child,
+    this.slivers,
+    this.leadingSliverCount,
+    this.header,
+    this.footer,
+    bool? enablePullDown,
+    bool? enablePullUp,
+    this.enableTwoLevel = false,
+    bool? enablePredictiveLoading,
+    this.onAsyncRefresh,
+    this.onAsyncLoading,
+    this.onTwoLevel,
+    this.isInitialLoading = false,
+    this.isEmpty = false,
+    this.initialError,
+    this.initialLoadingBuilder,
+    this.emptyBuilder,
+    this.initialErrorBuilder,
+    this.refreshTimeout,
+    this.loadTimeout,
+    this.dragStartBehavior,
+    this.primary,
+    this.cacheExtent,
+    this.semanticChildCount,
+    this.reverse,
+    this.physics,
+    this.scrollDirection,
+    this.scrollController,
+  })  : assert(leadingSliverCount == null || leadingSliverCount >= 0),
+        controller = controller ?? _autoManagedPlaceholder,
+        enablePullDown = enablePullDown ?? (onAsyncRefresh != null),
+        enablePullUp = enablePullUp ?? (onAsyncLoading != null),
+        enablePredictiveLoading =
+            enablePredictiveLoading ?? (onAsyncLoading != null),
+        onRefresh = null,
+        onLoading = null,
+        builder = null;
+
+  /// Marks [SmartScroll.async] widgets created without an explicit controller.
+  ///
+  /// It is never bound to a state nor disposed: every [SmartScrollState] owns its
+  /// own controller, so a widget instance can be rebuilt, remounted, or mounted in
+  /// several places without sharing (or reviving) a controller.
+  static final RefreshController _autoManagedPlaceholder =
+      RefreshController.internalAutoManaged();
+
+  /// Constructor for special third-party scroll views that provide slivers via a builder.
   const SmartScroll.builder({
-    Key? key,
+    super.key,
     required this.controller,
     required this.builder,
     this.enablePullDown = true,
     this.enablePullUp = false,
     this.enableTwoLevel = false,
+    this.enablePredictiveLoading,
     this.onRefresh,
     this.onLoading,
+    this.onAsyncRefresh,
+    this.onAsyncLoading,
     this.onTwoLevel,
     this.refreshTimeout,
     this.loadTimeout,
@@ -172,6 +145,13 @@ class SmartScroll extends StatefulWidget {
         footer = null,
         child = null,
         slivers = null,
+        leadingSliverCount = null,
+        isInitialLoading = false,
+        isEmpty = false,
+        initialError = null,
+        initialLoadingBuilder = null,
+        emptyBuilder = null,
+        initialErrorBuilder = null,
         scrollController = null,
         scrollDirection = null,
         physics = null,
@@ -179,102 +159,107 @@ class SmartScroll extends StatefulWidget {
         semanticChildCount = null,
         dragStartBehavior = null,
         cacheExtent = null,
-        primary = null,
-        super(key: key);
+        primary = null;
 
-  /// Refresh Content
-  ///
-  /// notice that: If child is  extends ScrollView,It will help you get the internal slivers and add footer and header in it.
-  /// else it will put child into SliverToBoxAdapter and add footer and header
+  /// Main content child widget.
   final Widget? child;
 
-  /// slivers content
-  ///
+  /// Slivers shown between the header and the footer, before those of [child].
   final List<Widget>? slivers;
 
-  /// header indicator displace before content
+  /// How many slivers at the start are app bars.
   ///
-  /// If reverse is false,header displace at the top of content.
-  /// If reverse is true,header displace at the bottom of content.
-  /// if scrollDirection = Axis.horizontal,it will display at left or right
+  /// The header opens below them, so they must be pinned, and they stay visible
+  /// when [isInitialLoading], [initialError] or [isEmpty] replaces the content.
   ///
-  /// from 1.5.2,it has been change RefreshIndicator to Widget,but remember only pass sliver widget,
-  /// if you pass not a sliver,it will throw error
+  /// By default this counts every [SliverAppBar], [CupertinoSliverNavigationBar],
+  /// [SliverPersistentHeader] and [SliverOverlapInjector] at the start, except
+  /// that the header stays above bars which are not pinned. Set it if a bar is
+  /// wrapped in another widget, which cannot be recognized.
+  final int? leadingSliverCount;
+
+  /// Header indicator displayed before content.
   final Widget? header;
 
-  /// footer indicator display after content
-  ///
-  /// If reverse is true,header displace at the top of content.
-  /// If reverse is false,header displace at the bottom of content.
-  /// if scrollDirection = Axis.horizontal,it will display at left or right
-  ///
-  /// from 1.5.2,it has been change LoadIndicator to Widget,but remember only pass sliver widget,
-  //  if you pass not a sliver,it will throw error
+  /// Footer indicator displayed after content.
   final Widget? footer;
-  // This bool will affect whether or not to have the function of drop-up load.
-  final bool enablePullUp;
 
-  /// control whether open the second floor function
-  final bool enableTwoLevel;
-
-  /// This bool will affect whether or not to have the function of drop-down refresh.
+  /// Whether pull-down-to-refresh is enabled.
   final bool enablePullDown;
 
-  /// callback when header refresh
+  /// Whether pull-up-to-load-more is enabled.
+  final bool enablePullUp;
+
+  /// Whether the two-level secondary floor is enabled.
+  final bool enableTwoLevel;
+
+  /// Per-widget override for predictive pre-fetching pagination.
+  /// Defaults to `true` in [SmartScroll.async] when [onAsyncLoading] is provided.
   ///
-  /// when the callback is happening,you should use [RefreshController]
-  /// to end refreshing state,else it will keep refreshing state
+  /// Also loads further pages while a list or grid is too short to scroll. Set
+  /// [isInitialLoading] if placeholder items are shown before the first page.
+  final bool? enablePredictiveLoading;
+
+  /// Whether the first page is currently loading (renders [initialLoadingBuilder] if provided).
+  final bool isInitialLoading;
+
+  /// Whether the dataset is currently empty (renders [emptyBuilder] inside a refreshable viewport).
+  final bool isEmpty;
+
+  /// Optional first-page error object (renders [initialErrorBuilder] inside a refreshable viewport).
+  final Object? initialError;
+
+  /// Skeleton / shimmer builder displayed when [isInitialLoading] is `true`.
+  final WidgetBuilder? initialLoadingBuilder;
+
+  /// Empty-state builder displayed when [isEmpty] is `true` while preserving 120Hz pull-to-refresh.
+  final WidgetBuilder? emptyBuilder;
+
+  /// First-page error builder displayed when [initialError] is non-null while preserving pull-to-refresh.
+  final Widget Function(BuildContext context, Object error)?
+      initialErrorBuilder;
+
+  /// Callback when header refresh is triggered.
   final VoidCallback? onRefresh;
 
-  /// callback when footer loading more data
-  ///
-  /// when the callback is happening,you should use [RefreshController]
-  /// to end loading state,else it will keep loading state
+  /// Callback when footer loading is triggered.
   final VoidCallback? onLoading;
 
-  /// callback when header ready to twoLevel
+  /// Async refresh handler that automatically marks refresh completed or failed.
   ///
-  /// If you want to close twoLevel,you should use [RefreshController.closeTwoLevel]
+  /// On success the footer leaves [LoadStatus.noMore] so pagination can restart;
+  /// call [RefreshController.loadNoData] inside the handler if the refreshed list
+  /// is already exhausted.
+  final Future<void> Function()? onAsyncRefresh;
+
+  /// Async load-more handler returning `true` if more data remains, `false` if exhausted (`noMore`).
+  final Future<bool> Function()? onAsyncLoading;
+
+  /// Callback when two-level mode opens or closes.
   final OnTwoLevel? onTwoLevel;
 
-  /// Control inner state
+  /// State controller.
+  ///
+  /// When [SmartScroll.async] is used without a controller this is only a shared
+  /// placeholder; read [SmartScrollState.effectiveController] for the live one.
   final RefreshController controller;
 
-  /// child content builder
+  /// Custom refresher builder.
   final RefresherBuilder? builder;
 
-  /// copy from ScrollView,for setting in SingleChildView,not ScrollView
   final Axis? scrollDirection;
-
-  /// copy from ScrollView,for setting in SingleChildView,not ScrollView
   final bool? reverse;
-
-  /// copy from ScrollView,for setting in SingleChildView,not ScrollView
   final ScrollController? scrollController;
-
-  /// copy from ScrollView,for setting in SingleChildView,not ScrollView
   final bool? primary;
-
-  /// copy from ScrollView,for setting in SingleChildView,not ScrollView
   final ScrollPhysics? physics;
-
-  /// copy from ScrollView,for setting in SingleChildView,not ScrollView
   final double? cacheExtent;
-
-  /// copy from ScrollView,for setting in SingleChildView,not ScrollView
   final int? semanticChildCount;
-
-  /// copy from ScrollView,for setting in SingleChildView,not ScrollView
   final DragStartBehavior? dragStartBehavior;
 
-  /// Optional safety timeout for refresh operations.
-  /// If refresh doesn't complete within this duration, automatically calls
-  /// [RefreshController.refreshFailed]. Set null to disable (default).
+  /// Safety timeout duration for refresh operations.
   final Duration? refreshTimeout;
 
-  /// Optional safety timeout for load operations.
-  /// If loading doesn't complete within this duration, automatically calls
-  /// [RefreshController.loadFailed]. Set null to disable (default).
+  /// Safety timeout duration for load operations.
   final Duration? loadTimeout;
 
   static SmartScroll? of(BuildContext? context) {
@@ -286,16 +271,47 @@ class SmartScroll extends StatefulWidget {
   }
 
   @override
-  State<StatefulWidget> createState() {
-    return SmartScrollState();
-  }
+  State<StatefulWidget> createState() => SmartScrollState();
 }
 
 class SmartScrollState extends State<SmartScroll> {
   RefreshPhysics? _physics;
-  bool _updatePhysics = false;
+  bool _alternatePhysics = false;
   double viewportExtent = 0;
   bool _canDrag = true;
+
+  RefreshController? _ownedAutoController;
+
+  /// Active controller bound to this state (either caller-provided or auto-managed).
+  RefreshController get effectiveController =>
+      _ownedAutoController ?? widget.controller;
+
+  // ─── Velocity-Adaptive Prefetch & Async Epoch Telemetry ───
+  final Stopwatch _velocityClock = Stopwatch()..start();
+  int _lastScrollTimestampUs = 0;
+  double _smoothedVelocity = 0.0;
+  double? _emaFetchSeconds;
+  bool _predictiveRequestPending = false;
+
+  /// Content extent when the last load started, or `null` when predictive loading
+  /// is free to run. While it still matches, that load added nothing, and asking
+  /// again without new user input would hammer the API in a loop.
+  double? _lastLoadContentExtent;
+
+  /// Same guard for loads that fill a viewport the content is too short for.
+  /// Unlike [_lastLoadContentExtent] it survives new gestures: pulling a short
+  /// list down to refresh must not request another page.
+  double? _lastFillContentExtent;
+  bool _viewportFillScheduled = false;
+
+  /// Whether a dispatched refresh has not settled yet.
+  bool _refreshDispatched = false;
+  int _refreshEpoch = 0;
+  int _loadEpoch = 0;
+
+  /// Whether a refresh invalidated an async load whose footer still shows
+  /// [LoadStatus.loading]. Released once that refresh settles.
+  bool _hasInterruptedLoad = false;
 
   final RefreshIndicator defaultHeader =
       defaultTargetPlatform == TargetPlatform.iOS
@@ -304,116 +320,168 @@ class SmartScrollState extends State<SmartScroll> {
 
   final LoadIndicator defaultFooter = const ClassicFooter();
 
-  //build slivers from child Widget
-  List<Widget>? _buildSliversByChild(BuildContext context, Widget? child,
-      RefreshConfiguration? configuration) {
-    if (child == null) {
-      return null; // Prevent ghost container when using slivers-only layout
+  Widget? _resolveLifecycleStateView(BuildContext context) {
+    if (widget.isInitialLoading && widget.initialLoadingBuilder != null) {
+      return widget.initialLoadingBuilder!(context);
     }
+    if (widget.initialError != null && widget.initialErrorBuilder != null) {
+      return widget.initialErrorBuilder!(context, widget.initialError!);
+    }
+    if (widget.isEmpty && widget.emptyBuilder != null) {
+      return widget.emptyBuilder!(context);
+    }
+    return null;
+  }
 
-    List<Widget>? slivers;
-    if (child is ScrollView) {
-      if (child is BoxScrollView) {
-        //avoid system inject padding when own indicator top or bottom
-        final Widget sliver = child.buildChildLayout(context);
-        if (child.padding != null) {
-          slivers = [SliverPadding(sliver: sliver, padding: child.padding!)];
-        } else {
-          slivers = [sliver];
-        }
-      } else {
-        slivers = List.from(child.buildSlivers(context), growable: true);
-      }
-    } else if (child is! Scrollable) {
-      slivers = [
-        SliverRefreshBody(
-          child: child,
-        )
-      ];
-    }
-    if (widget.enablePullDown || widget.enableTwoLevel) {
-      slivers?.insert(
-          0,
-          widget.header ??
-              (configuration?.headerBuilder != null
-                  ? configuration?.headerBuilder!()
-                  : null) ??
-              defaultHeader);
-    }
-    //insert header or footer
-    if (widget.enablePullUp) {
-      slivers?.add(widget.footer ??
-          (configuration?.footerBuilder != null
-              ? configuration?.footerBuilder!()
-              : null) ??
-          defaultFooter);
-    }
+  bool get _hasActiveLifecycleOverride =>
+      (widget.isInitialLoading && widget.initialLoadingBuilder != null) ||
+      (widget.initialError != null && widget.initialErrorBuilder != null) ||
+      (widget.isEmpty && widget.emptyBuilder != null);
 
+  /// The content of [SmartScroll.slivers] followed by that of [child], or null if
+  /// [child] brings its own viewport.
+  List<Widget>? _buildContentSlivers(BuildContext context) {
+    final Widget? child = widget.child;
+    if (child is Scrollable) {
+      return null;
+    }
+    final List<Widget> slivers = List<Widget>.of(widget.slivers ?? const []);
+    if (child is BoxScrollView) {
+      final Widget sliver = child.buildChildLayout(context);
+      slivers.add(child.padding != null
+          ? SliverPadding(sliver: sliver, padding: child.padding!)
+          : sliver);
+    } else if (child is ScrollView) {
+      slivers.addAll(child.buildSlivers(context));
+    } else if (child != null) {
+      slivers.add(SliverRefreshBody(child: child));
+    }
     return slivers;
   }
 
+  /// Adds the header and the footer to [content], or replaces everything below the
+  /// app bars with the current first-page state.
   List<Widget> _buildFinalSlivers(
-      RefreshConfiguration? conf, List<Widget>? childSlivers) {
-    if (widget.child == null) {
-      // If child is null, widget.slivers is treated as the main content body.
-      // We must insert Header at the top and Footer at the bottom of widget.slivers.
-      List<Widget> finalSlivers = [];
-      if (widget.enablePullDown || widget.enableTwoLevel) {
-        finalSlivers.add(
-            widget.header ?? (conf?.headerBuilder?.call()) ?? defaultHeader);
-      }
-      finalSlivers.addAll(widget.slivers ?? []);
-      if (widget.enablePullUp) {
-        finalSlivers.add(
-            widget.footer ?? (conf?.footerBuilder?.call()) ?? defaultFooter);
-      }
-      return finalSlivers;
-    } else {
-      // Original behavior: widget.slivers acts as pre-headers (e.g., pinned SliverAppBar)
-      // and childSlivers contains Header + child's internal slivers + Footer.
-      return [...widget.slivers ?? [], ...childSlivers ?? []];
+    BuildContext context,
+    RefreshConfiguration? conf,
+    List<Widget> content, {
+    required bool hasCenter,
+  }) {
+    final Widget? lifecycleView = _resolveLifecycleStateView(context);
+    final List<Widget> slivers = lifecycleView == null
+        ? content
+        : <Widget>[
+            ...content.take(_countLeadingBars(content, pinnedOnly: false)),
+            SliverFillRemaining(hasScrollBody: false, child: lifecycleView),
+          ];
+
+    if ((widget.enablePullDown || widget.enableTwoLevel) &&
+        (lifecycleView == null || !widget.isInitialLoading)) {
+      final Widget header =
+          widget.header ?? conf?.headerBuilder?.call() ?? defaultHeader;
+      slivers.insert(
+          hasCenter ? 0 : _resolveHeaderInsertIndex(slivers, header), header);
     }
+    if (widget.enablePullUp && lifecycleView == null) {
+      slivers
+          .add(widget.footer ?? conf?.footerBuilder?.call() ?? defaultFooter);
+    }
+    return slivers;
+  }
+
+  /// Determines where to insert [headerWidget] in [slivers]:
+  /// - `RefreshStyle.Front` headers (Android Material drop-down spinner) must stay
+  ///   at index `0` (`RenderViewport.center`) so `centerOffsetAdjustment` keeps
+  ///   subsequent `SliverAppBar`s anchored at `0.0`.
+  /// - Non-`Front` headers (`Follow`, `UnFollow`, `Behind` — iOS Cupertino,
+  ///   `WaterDropHeader`, `ClassicHeader`, `BuilderHeader`) are placed **after**
+  ///   the pinned bars at the start, so these stay flush with the top edge of the
+  ///   viewport (zero top gap) and the indicator opens cleanly below them.
+  int _resolveHeaderInsertIndex(List<Widget> slivers, Widget headerWidget) {
+    final bool isFrontHeader = headerWidget is RefreshIndicator &&
+        headerWidget.refreshStyle == RefreshStyle.Front;
+    if (widget.enableTwoLevel || isFrontHeader) {
+      return 0;
+    }
+    return _countLeadingBars(slivers, pinnedOnly: true);
+  }
+
+  /// How many of the first [slivers] are app bars.
+  int _countLeadingBars(List<Widget> slivers, {required bool pinnedOnly}) {
+    final int? count = widget.leadingSliverCount;
+    if (count != null) {
+      return math.min(count, slivers.length);
+    }
+    int index = 0;
+    while (index < slivers.length) {
+      final Widget s = slivers[index];
+      if (s is SliverOverlapInjector ||
+          s is CupertinoSliverNavigationBar ||
+          (s is SliverAppBar && (s.pinned || !pinnedOnly)) ||
+          (s is SliverPersistentHeader && (s.pinned || !pinnedOnly))) {
+        index++;
+      } else {
+        break;
+      }
+    }
+    return index;
   }
 
   ScrollPhysics _getScrollPhysics(
-      RefreshConfiguration? conf, ScrollPhysics physics) {
+    RefreshConfiguration? conf,
+    ScrollPhysics physics,
+  ) {
     final bool isBouncingPhysics = physics is BouncingScrollPhysics ||
         (physics is AlwaysScrollableScrollPhysics &&
             ScrollConfiguration.of(context)
                     .getScrollPhysics(context)
                     .runtimeType ==
                 BouncingScrollPhysics);
-    return _physics = RefreshPhysics(
-            dragSpeedRatio: conf?.dragSpeedRatio ?? 1,
-            springDescription: conf?.springDescription ??
-                const SpringDescription(
-                  mass: 1.0,
-                  stiffness: 100,
-                  damping: 16,
-                ),
-            controller: widget.controller,
-            enableScrollWhenTwoLevel: conf?.enableScrollWhenTwoLevel ?? true,
-            updateFlag: _updatePhysics ? 0 : 1,
-            enableScrollWhenRefreshCompleted:
-                conf?.enableScrollWhenRefreshCompleted ?? false,
-            maxUnderScrollExtent: conf?.maxUnderScrollExtent ??
-                (isBouncingPhysics ? double.infinity : 0.0),
-            maxOverScrollExtent: conf?.maxOverScrollExtent ??
-                (isBouncingPhysics ? double.infinity : 60.0),
-            topHitBoundary: conf?.topHitBoundary ??
-                (isBouncingPhysics ? double.infinity : 0.0),
-            bottomHitBoundary: conf?.bottomHitBoundary ??
-                (isBouncingPhysics ? double.infinity : 0.0),
-            // Cache config values to avoid per-frame InheritedWidget lookup
-            enableLoadingWhenNoData: conf?.enableLoadingWhenNoData ?? false,
-            hideFooterWhenNotFull: conf?.hideFooterWhenNotFull ?? false)
+    final RefreshPhysics next = RefreshPhysics(
+      dragSpeedRatio: conf?.dragSpeedRatio ?? 1,
+      springDescription: conf?.springDescription ??
+          const SpringDescription(
+            mass: 1.0,
+            stiffness: 100,
+            damping: 16,
+          ),
+      controller: effectiveController,
+      enableScrollWhenTwoLevel: conf?.enableScrollWhenTwoLevel ?? true,
+      enableScrollWhenRefreshCompleted:
+          conf?.enableScrollWhenRefreshCompleted ?? true,
+      maxUnderScrollExtent: conf?.maxUnderScrollExtent ??
+          (isBouncingPhysics ? double.infinity : 0.0),
+      maxOverScrollExtent: conf?.maxOverScrollExtent ??
+          (isBouncingPhysics
+              ? double.infinity
+              : math.max(100.0, (conf?.headerTriggerDistance ?? 80.0) * 1.5)),
+      topHitBoundary:
+          conf?.topHitBoundary ?? (isBouncingPhysics ? double.infinity : 0.0),
+      bottomHitBoundary: conf?.bottomHitBoundary ??
+          (isBouncingPhysics ? double.infinity : 0.0),
+      enableLoadingWhenNoData: conf?.enableLoadingWhenNoData ?? false,
+      hideFooterWhenNotFull: conf?.hideFooterWhenNotFull ?? false,
+    );
+    // [Scrollable] only adopts new physics when their runtime type changes, so
+    // switch between two equivalent types whenever a setting or the controller
+    // actually changed. The resulting position also makes indicators rebind.
+    if (_physics != null &&
+        (!identical(_physics!.controller, next.controller) ||
+            !_physics!.hasSameSettingsAs(next))) {
+      _alternatePhysics = !_alternatePhysics;
+    }
+    _physics = next;
+    return next
+        .withUpdateFlag(_alternatePhysics ? 0 : 1)
         .applyTo(!_canDrag ? const NeverScrollableScrollPhysics() : physics);
   }
 
-  // build the customScrollView
   Widget? _buildBodyBySlivers(
-      Widget? childView, List<Widget>? slivers, RefreshConfiguration? conf) {
+    Widget? childView,
+    RefreshConfiguration? conf,
+  ) {
     Widget? body;
+    final List<Widget>? content = _buildContentSlivers(context);
     if (childView is! Scrollable) {
       bool? primary = widget.primary;
       Key? key;
@@ -430,9 +498,12 @@ class SmartScrollState extends State<SmartScroll> {
       ScrollViewKeyboardDismissBehavior? keyboardDismissBehavior;
       String? restorationId;
       Clip? clipBehavior;
+      ScrollBehavior? scrollBehavior;
+      HitTestBehavior? hitTestBehavior;
 
       if (childView is ScrollView) {
         primary = primary ?? childView.primary;
+        // ignore: deprecated_member_use
         cacheExtent = cacheExtent ?? childView.cacheExtent;
         key = key ?? childView.key;
         semanticChildCount = semanticChildCount ?? childView.semanticChildCount;
@@ -447,9 +518,24 @@ class SmartScrollState extends State<SmartScroll> {
         restorationId = restorationId ?? childView.restorationId;
         clipBehavior = clipBehavior ?? childView.clipBehavior;
         scrollController = scrollController ?? childView.controller;
+        scrollBehavior = childView.scrollBehavior;
+        hitTestBehavior = childView.hitTestBehavior;
+      }
+      if (center != null) {
+        // Without anything before the center, the plain layout is the same and
+        // lets the header be the center. First-page states have no center.
+        final int index = content!.indexWhere((Widget s) => s.key == center);
+        if (_hasActiveLifecycleOverride || (index == 0 && (anchor ?? 0) == 0)) {
+          center = null;
+        } else if (index >= 0) {
+          center = const ValueKey<Type>(SliverRefreshCenter);
+          content[index] =
+              SliverRefreshCenter(key: center, sliver: content[index]);
+        }
       }
       body = CustomScrollView(
         controller: scrollController,
+        // ignore: deprecated_member_use
         cacheExtent: cacheExtent,
         key: key,
         scrollDirection: scrollDirection ?? Axis.vertical,
@@ -460,15 +546,17 @@ class SmartScrollState extends State<SmartScroll> {
             keyboardDismissBehavior ?? ScrollViewKeyboardDismissBehavior.manual,
         anchor: anchor ?? 0.0,
         restorationId: restorationId,
+        scrollBehavior: scrollBehavior,
+        hitTestBehavior: hitTestBehavior ?? HitTestBehavior.opaque,
         center: center,
         physics: _getScrollPhysics(
             conf, physics ?? const AlwaysScrollableScrollPhysics()),
-        slivers: _buildFinalSlivers(conf, slivers),
+        slivers: _buildFinalSlivers(context, conf, content!,
+            hasCenter: center != null),
         dragStartBehavior: dragStartBehavior ?? DragStartBehavior.start,
         reverse: reverse ?? false,
       );
-      // ignore: unnecessary_type_check
-    } else if (childView is Scrollable) {
+    } else {
       body = Scrollable(
         physics: _getScrollPhysics(
             conf, childView.physics ?? const AlwaysScrollableScrollPhysics()),
@@ -481,18 +569,22 @@ class SmartScrollState extends State<SmartScroll> {
               childView.viewportBuilder(context, offset) as Viewport;
           if (widget.enablePullDown) {
             viewport.children.insert(
-                0,
-                widget.header ??
-                    (conf?.headerBuilder != null
-                        ? conf?.headerBuilder!()
-                        : null) ??
-                    defaultHeader);
+              0,
+              widget.header ??
+                  (conf?.headerBuilder != null
+                      ? conf?.headerBuilder!()
+                      : null) ??
+                  defaultHeader,
+            );
           }
-          //insert header or footer
           if (widget.enablePullUp) {
-            viewport.children.add(widget.footer ??
-                (conf?.footerBuilder != null ? conf?.footerBuilder!() : null) ??
-                defaultFooter);
+            viewport.children.add(
+              widget.footer ??
+                  (conf?.footerBuilder != null
+                      ? conf?.footerBuilder!()
+                      : null) ??
+                  defaultFooter,
+            );
           }
           return viewport;
         },
@@ -501,83 +593,337 @@ class SmartScrollState extends State<SmartScroll> {
     return body;
   }
 
-  bool _ifNeedUpdatePhysics() {
-    final RefreshConfiguration? conf = RefreshConfiguration.of(context);
-    if (conf == null || _physics == null) {
-      return false;
-    }
-
-    if (conf.topHitBoundary != _physics!.topHitBoundary ||
-        _physics!.bottomHitBoundary != conf.bottomHitBoundary ||
-        conf.maxOverScrollExtent != _physics!.maxOverScrollExtent ||
-        _physics!.maxUnderScrollExtent != conf.maxUnderScrollExtent ||
-        _physics!.dragSpeedRatio != conf.dragSpeedRatio ||
-        _physics!.enableScrollWhenTwoLevel != conf.enableScrollWhenTwoLevel ||
-        _physics!.enableScrollWhenRefreshCompleted !=
-            conf.enableScrollWhenRefreshCompleted) {
-      return true;
-    }
-    return false;
-  }
-
   void setCanDrag(bool canDrag) {
     if (_canDrag == canDrag) {
       return;
     }
-    setState(() {
-      _canDrag = canDrag;
-    });
+    if (!mounted) {
+      return;
+    }
+    final phase = SchedulerBinding.instance.schedulerPhase;
+    if (phase == SchedulerPhase.persistentCallbacks ||
+        phase == SchedulerPhase.midFrameMicrotasks) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _canDrag != canDrag) {
+          setState(() {
+            _canDrag = canDrag;
+          });
+        }
+      });
+    } else {
+      setState(() {
+        _canDrag = canDrag;
+      });
+    }
+  }
+
+  /// Invoked by [RefreshIndicatorState] when entering [RefreshStatus.refreshing].
+  void dispatchRefreshCallback() {
+    final int refreshToken = ++_refreshEpoch;
+    // Invalidate any stale in-flight pagination load so it cannot clobber fresh state.
+    ++_loadEpoch;
+    _hasInterruptedLoad =
+        widget.onAsyncLoading != null && effectiveController.isLoading;
+    _predictiveRequestPending = false;
+    _refreshDispatched = true;
+
+    if (widget.onRefresh != null) {
+      widget.onRefresh!();
+    }
+    final asyncHandler = widget.onAsyncRefresh;
+    if (asyncHandler != null) {
+      final ctrl = effectiveController;
+      final int noDataRevision = ctrl.noDataRevision;
+      Future<void>.sync(asyncHandler).then((_) {
+        final current = effectiveController;
+        if (mounted && refreshToken == _refreshEpoch && current.isRefresh) {
+          // Fresh data restarts pagination, unless the handler itself reported
+          // that the refreshed list is already exhausted.
+          current.refreshCompleted(
+              resetFooterState: noDataRevision == ctrl.noDataRevision);
+        }
+      }, onError: (Object error, StackTrace stack) {
+        _logAsyncError('onAsyncRefresh', error, stack);
+        final current = effectiveController;
+        if (mounted && refreshToken == _refreshEpoch && current.isRefresh) {
+          current.refreshFailed();
+        }
+      }).whenComplete(() {
+        // The header may have been replaced mid-refresh, which resets it silently.
+        if (mounted && refreshToken == _refreshEpoch) {
+          handleRefreshSettled();
+        }
+      });
+    }
+  }
+
+  /// Invoked by [RefreshController] whenever the header is no longer refreshing.
+  ///
+  /// The result of a load interrupted by the refresh is ignored, so nothing else
+  /// would ever move its footer out of [LoadStatus.loading].
+  void handleRefreshSettled() {
+    _lastLoadContentExtent = null;
+    if (_refreshDispatched) {
+      _refreshDispatched = false;
+      if (_hasInterruptedLoad ||
+          effectiveController.headerStatus != RefreshStatus.failed) {
+        _lastFillContentExtent = null;
+      }
+    }
+    scheduleViewportFill();
+    if (!_hasInterruptedLoad) return;
+    _hasInterruptedLoad = false;
+    final int epoch = _loadEpoch;
+    // Wait for the refreshed content to be laid out, like loadComplete().
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        if (mounted && epoch == _loadEpoch && effectiveController.isLoading) {
+          effectiveController.footerMode?.value = LoadStatus.idle;
+        }
+      })
+      ..ensureVisualUpdate();
+  }
+
+  /// Failures only surface as an indicator state, so leave a trace for developers.
+  void _logAsyncError(String handler, Object error, StackTrace stack) {
+    if (kDebugMode) {
+      debugPrint('SmartScroll: $handler failed: $error\n$stack');
+    }
+  }
+
+  /// Invoked by [LoadIndicatorState] when entering [LoadStatus.loading].
+  void dispatchLoadingCallback() {
+    final int loadToken = ++_loadEpoch;
+    _predictiveRequestPending = false;
+    _lastLoadContentExtent = _measureContentExtent();
+    _lastFillContentExtent =
+        effectiveController.footerIndicatorState?.contentExtent;
+    final int startUs = _velocityClock.elapsedMicroseconds;
+    if (widget.onLoading != null) {
+      widget.onLoading!();
+    }
+    final asyncHandler = widget.onAsyncLoading;
+    if (asyncHandler != null) {
+      Future<bool>.sync(asyncHandler).then((bool hasMore) {
+        final double elapsedSec =
+            (_velocityClock.elapsedMicroseconds - startUs) / 1000000.0;
+        _recordFetchDuration(elapsedSec);
+        final current = effectiveController;
+        if (mounted && loadToken == _loadEpoch && current.isLoading) {
+          if (hasMore) {
+            current.loadComplete();
+          } else {
+            current.loadNoData();
+          }
+        }
+      }, onError: (Object error, StackTrace stack) {
+        _logAsyncError('onAsyncLoading', error, stack);
+        final current = effectiveController;
+        if (mounted && loadToken == _loadEpoch && current.isLoading) {
+          current.loadFailed();
+        }
+      });
+    }
+  }
+
+  /// Scrollable extent without the footer, whose own extent may come and go
+  /// around each load (`LoadStyle.ShowWhenLoading`).
+  double? _measureContentExtent() {
+    final ctrl = effectiveController;
+    final ScrollPosition? position = ctrl.position;
+    if (position == null || !position.hasContentDimensions) return null;
+    final RenderObject? footer = ctrl.footerIndicatorState?.renderSliver;
+    final double footerExtent =
+        footer is RenderSliver ? footer.geometry?.scrollExtent ?? 0.0 : 0.0;
+    return position.maxScrollExtent - footerExtent;
+  }
+
+  bool get _lastLoadAddedNothing {
+    final double? before = _lastLoadContentExtent;
+    final double? now = before == null ? null : _measureContentExtent();
+    return before != null && now != null && (now - before).abs() < 1.0;
+  }
+
+  bool _isPredictiveLoadingActive(RefreshConfiguration? conf) =>
+      (widget.enablePredictiveLoading ??
+          conf?.enablePredictiveLoading ??
+          false) &&
+      widget.enablePullUp &&
+      effectiveController.footerIndicatorState?.isHidden != true &&
+      !_hasActiveLifecycleOverride;
+
+  void _requestPredictiveLoad() {
+    final Future<void>? request =
+        effectiveController.requestLoading(needMove: false);
+    if (request != null) {
+      _predictiveRequestPending = true;
+      request.whenComplete(() {
+        _predictiveRequestPending = false;
+      });
+    }
+  }
+
+  /// Checks after the current frame whether the content is too short to scroll.
+  /// Scrolling is what normally asks for more, so such a page would be the last.
+  void scheduleViewportFill() {
+    if (_viewportFillScheduled ||
+        effectiveController.footerIndicatorState?.isContentFull != false) {
+      return;
+    }
+    _viewportFillScheduled = true;
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        _viewportFillScheduled = false;
+        if (mounted && _shouldFillViewport()) {
+          _requestPredictiveLoad();
+        }
+      })
+      ..ensureVisualUpdate();
+  }
+
+  bool _shouldFillViewport() {
+    final RefreshController ctrl = effectiveController;
+    final LoadIndicatorState? footer = ctrl.footerIndicatorState;
+    final RefreshIndicatorState? header = ctrl.headerIndicatorState;
+    final ScrollPosition? position = ctrl.position;
+    if (footer == null ||
+        !footer.mounted ||
+        footer.isContentFull ||
+        position == null ||
+        !position.hasContentDimensions ||
+        position.maxScrollExtent > 0.0) {
+      return false;
+    }
+    if (_predictiveRequestPending ||
+        footer.floating ||
+        ctrl.footerStatus != LoadStatus.idle ||
+        // Also waits for a requested refresh and for a closing header.
+        ctrl.headerStatus != RefreshStatus.idle ||
+        header?.floating == true) {
+      return false;
+    }
+    if (widget.onLoading == null && widget.onAsyncLoading == null ||
+        widget.isInitialLoading ||
+        widget.initialError != null ||
+        widget.isEmpty ||
+        !_isPredictiveLoadingActive(RefreshConfiguration.of(footer.context))) {
+      return false;
+    }
+    final double? previous = _lastFillContentExtent;
+    if (previous != null && (footer.contentExtent - previous).abs() < 1.0) {
+      return false;
+    }
+    return _hasListItems(footer.renderSliver?.parent);
+  }
+
+  /// Whether a list or grid shows at least one item. Without one the first page is
+  /// probably still on its way, and loading more would overtake it.
+  static bool _hasListItems(RenderObject? parent) {
+    bool found = false;
+    void visit(RenderObject child) {
+      if (found || child is! RenderSliver) return;
+      if (child is RenderSliverMultiBoxAdaptor) {
+        found = child.firstChild != null;
+      } else {
+        child.visitChildren(visit);
+      }
+    }
+
+    parent?.visitChildren(visit);
+    return found;
+  }
+
+  void _recordFetchDuration(double elapsedSeconds) {
+    if (elapsedSeconds <= 0.0) return;
+    final double clamped = elapsedSeconds.clamp(0.05, 5.0);
+    _emaFetchSeconds = _emaFetchSeconds == null
+        ? clamped
+        : (_emaFetchSeconds! * 0.7 + clamped * 0.3);
   }
 
   @override
   void didUpdateWidget(SmartScroll oldWidget) {
-    if (widget.controller != oldWidget.controller) {
-      final RefreshStatus? oldHeaderStatus = oldWidget.controller.headerStatus;
-      final LoadStatus? oldFooterStatus = oldWidget.controller.footerStatus;
+    if (widget.header != oldWidget.header ||
+        widget.footer != oldWidget.footer) {
+      if (!_canDrag) {
+        _canDrag = true;
+      }
+    }
 
-      oldWidget.controller._detachPosition();
-      widget.controller._bindState(this);
-      widget.controller._updateTimeouts(
+    if (widget.controller.isAutoManaged && _ownedAutoController != null) {
+      _ownedAutoController!.updateTimeouts(
+        refreshTimeout: widget.refreshTimeout,
+        loadTimeout: widget.loadTimeout,
+      );
+    } else if (widget.controller != oldWidget.controller) {
+      // Async handlers belong to this widget, not to the controller, so requests in
+      // flight stay valid and complete on the new controller.
+      _predictiveRequestPending = false;
+      final RefreshController previous =
+          _ownedAutoController ?? oldWidget.controller;
+      final RefreshStatus? oldHeaderStatus = previous.headerStatus;
+      final LoadStatus? oldFooterStatus =
+          previous.pendingFooterStatus ?? previous.footerStatus;
+
+      previous.detachPosition();
+      if (_ownedAutoController != null) {
+        _ownedAutoController!.dispose();
+        _ownedAutoController = null;
+      }
+
+      _lastLoadContentExtent = null;
+      if (widget.controller.isAutoManaged) {
+        _ownedAutoController = _createOwnedController();
+      }
+
+      final RefreshController next = effectiveController;
+      next.bindState(this);
+      next.updateTimeouts(
         refreshTimeout: widget.refreshTimeout,
         loadTimeout: widget.loadTimeout,
       );
 
       if (oldHeaderStatus != null) {
-        widget.controller.headerMode?.value = oldHeaderStatus;
+        next.headerMode?.value = oldHeaderStatus;
       }
       if (oldFooterStatus != null) {
-        widget.controller.footerMode?.value = oldFooterStatus;
+        next.footerMode?.value = oldFooterStatus;
+      }
+      // The previous controller can no longer release a drag lock it took for a
+      // programmatic scroll.
+      if (!next.isTwoLevel) {
+        _canDrag = true;
       }
     } else {
-      widget.controller._updateTimeouts(
+      effectiveController.updateTimeouts(
         refreshTimeout: widget.refreshTimeout,
         loadTimeout: widget.loadTimeout,
       );
     }
     super.didUpdateWidget(oldWidget);
+    scheduleViewportFill();
   }
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_ifNeedUpdatePhysics()) {
-      _updatePhysics = !_updatePhysics;
-    }
-  }
+  RefreshController _createOwnedController() =>
+      RefreshController.internalAutoManaged(
+        initialRefresh: widget.controller.initialRefresh,
+      );
 
   @override
   void initState() {
-    if (widget.controller.initialRefresh) {
+    if (widget.controller.isAutoManaged) {
+      _ownedAutoController = _createOwnedController();
+    }
+    final ctrl = effectiveController;
+    if (ctrl.initialRefresh) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        //  if mounted,it avoid one situation: when init done,then dispose the widget before build.
-        //  this   situation mostly TabBarView
         if (mounted) {
-          widget.controller.requestRefresh();
+          effectiveController.requestRefresh();
         }
       });
     }
-    widget.controller._bindState(this);
-    widget.controller._updateTimeouts(
+    ctrl.bindState(this);
+    ctrl.updateTimeouts(
       refreshTimeout: widget.refreshTimeout,
       loadTimeout: widget.loadTimeout,
     );
@@ -585,9 +931,116 @@ class SmartScrollState extends State<SmartScroll> {
   }
 
   @override
+  void deactivate() {
+    effectiveController.detachPosition();
+    super.deactivate();
+  }
+
+  @override
+  void activate() {
+    super.activate();
+    effectiveController.bindState(this);
+  }
+
+  @override
   void dispose() {
-    widget.controller._detachPosition();
+    final ctrl = effectiveController;
+    ctrl.detachPosition();
+    if (_ownedAutoController != null) {
+      _ownedAutoController!.dispose();
+      _ownedAutoController = null;
+    }
     super.dispose();
+  }
+
+  Axis _resolveScrollAxis() {
+    if (widget.scrollDirection != null) return widget.scrollDirection!;
+    final child = widget.child;
+    if (child is ScrollView) return child.scrollDirection;
+    return Axis.vertical;
+  }
+
+  bool _handleScrollNotification(
+    ScrollNotification notification,
+    RefreshConfiguration? conf,
+  ) {
+    // CRITICAL: Ignore notifications bubbling up from nested scroll views
+    // (e.g., horizontal carousels inside vertical feed cards).
+    if (notification.depth != 0) {
+      return false;
+    }
+
+    final ctrl = effectiveController;
+    // New user input (touch drag, or a mouse wheel / trackpad tick) may ask for
+    // more again even if the previous load added nothing.
+    if ((notification is ScrollStartNotification &&
+            notification.dragDetails != null) ||
+        (notification is UserScrollNotification &&
+            notification.direction == ScrollDirection.reverse)) {
+      _lastLoadContentExtent = null;
+      return false;
+    }
+
+    if (notification is ScrollEndNotification) {
+      _smoothedVelocity = 0.0;
+      _lastScrollTimestampUs = 0;
+      ctrl.scrollVelocity = 0.0;
+      ctrl.fastFlingShieldActive.value = false;
+      return false;
+    }
+
+    if (notification is ScrollUpdateNotification) {
+      final int nowUs = _velocityClock.elapsedMicroseconds;
+      final double delta = notification.scrollDelta ?? 0.0;
+      if (_lastScrollTimestampUs > 0) {
+        final int dtUs = nowUs - _lastScrollTimestampUs;
+        if (dtUs > 500 && dtUs < 250000) {
+          final double instantVelocity = (delta * 1000000.0) / dtUs;
+          _smoothedVelocity = _smoothedVelocity * 0.65 + instantVelocity * 0.35;
+        }
+      }
+      _lastScrollTimestampUs = nowUs;
+      ctrl.scrollVelocity = _smoothedVelocity;
+      final double absVel = _smoothedVelocity.abs();
+      if (!ctrl.fastFlingShieldActive.value && absVel > 4200.0) {
+        ctrl.fastFlingShieldActive.value = true;
+      } else if (ctrl.fastFlingShieldActive.value && absVel < 2200.0) {
+        ctrl.fastFlingShieldActive.value = false;
+      }
+
+      if (_isPredictiveLoadingActive(conf) &&
+          !_predictiveRequestPending &&
+          !ctrl.isRefresh &&
+          ctrl.footerMode?.value == LoadStatus.idle) {
+        final ScrollMetrics metrics = notification.metrics;
+        final double remaining = metrics.maxScrollExtent - metrics.pixels;
+        final double baseThreshold = conf?.preloadThreshold ?? 200.0;
+        final bool velocityAdaptive =
+            conf?.enableVelocityAdaptivePrefetch ?? true;
+        final Duration estDuration =
+            conf?.estimatedFetchDuration ?? const Duration(milliseconds: 450);
+        final double maxThreshold = conf?.maxPredictiveThreshold ?? 2400.0;
+        double effectiveThreshold = baseThreshold;
+
+        if (velocityAdaptive && _smoothedVelocity > 0.0) {
+          final double fetchSec =
+              _emaFetchSeconds ?? (estDuration.inMicroseconds / 1000000.0);
+          final double leadPixels = _smoothedVelocity * fetchSec;
+          if (leadPixels > baseThreshold) {
+            effectiveThreshold = leadPixels.clamp(baseThreshold, maxThreshold);
+          }
+        }
+        ctrl.activePrefetchThreshold = effectiveThreshold;
+
+        if (delta > 0 &&
+            remaining <= effectiveThreshold &&
+            metrics.pixels > metrics.minScrollExtent &&
+            !_lastLoadAddedNothing) {
+          _requestPredictiveLoad();
+        }
+      }
+    }
+    return false;
   }
 
   @override
@@ -597,678 +1050,36 @@ class SmartScrollState extends State<SmartScroll> {
     Widget? body;
     if (widget.builder != null) {
       body = widget.builder!(
-          context,
-          _getScrollPhysics(
-                  configuration, const AlwaysScrollableScrollPhysics())
-              as RefreshPhysics);
+        context,
+        _getScrollPhysics(
+          configuration,
+          const AlwaysScrollableScrollPhysics(),
+        ) as RefreshPhysics,
+      );
     } else {
-      final List<Widget>? slivers =
-          _buildSliversByChild(context, widget.child, configuration);
-      body = _buildBodyBySlivers(widget.child, slivers, configuration);
+      body = _buildBodyBySlivers(widget.child, configuration);
     }
     if (configuration == null) {
       body = RefreshConfiguration(child: body!);
     }
-    // Only wrap with LayoutBuilder when TwoLevel is enabled,
-    // since viewportExtent is only used for TwoLevel indicator sizing.
+
+    body = NotificationListener<ScrollNotification>(
+      onNotification: (notification) =>
+          _handleScrollNotification(notification, configuration),
+      child: body!,
+    );
+
     if (widget.enableTwoLevel) {
+      final Axis axis = _resolveScrollAxis();
       return LayoutBuilder(
         builder: (c2, cons) {
-          viewportExtent = cons.biggest.height;
+          viewportExtent = axis == Axis.horizontal
+              ? cons.biggest.width
+              : cons.biggest.height;
           return body!;
         },
       );
     }
-    return body!;
+    return body;
   }
-}
-
-/// A controller controll header and footer state,
-/// it  can trigger  driving request Refresh ,set the initalRefresh,status if needed
-///
-/// See also:
-///
-/// * [SmartScroll],a widget help you attach refresh and load more function easily
-class RefreshController {
-  /// initialRefresh:When SmartScroll is init,it will call requestRefresh at once
-  ///
-  /// initialRefreshStatus: headerMode default value
-  ///
-  /// initialLoadStatus: footerMode default value
-  RefreshController(
-      {this.initialRefresh = false,
-      RefreshStatus? initialRefreshStatus,
-      LoadStatus? initialLoadStatus}) {
-    headerMode = RefreshNotifier(initialRefreshStatus ?? RefreshStatus.idle);
-    footerMode = RefreshNotifier(initialLoadStatus ?? LoadStatus.idle);
-    // Listen for mode changes to manage timeouts
-    headerMode!.addListener(_onHeaderModeChanged);
-    footerMode!.addListener(_onFooterModeChanged);
-  }
-  SmartScrollState? _refresherState;
-
-  /// Whether this controller has been disposed.
-  /// All public methods become no-ops after dispose.
-  bool _isDisposed = false;
-  bool _notifiersDisposed = false;
-
-  /// Safety timeout durations (set by SmartScroll widget)
-  Duration? _refreshTimeout;
-  Duration? _loadTimeout;
-  Timer? _refreshTimer;
-  Timer? _loadTimer;
-
-  void _onHeaderModeChanged() {
-    if (_isDisposed) return;
-    if (headerMode?.value == RefreshStatus.refreshing) {
-      _startRefreshTimer();
-    } else {
-      _cancelRefreshTimer();
-    }
-  }
-
-  void _onFooterModeChanged() {
-    if (_isDisposed) return;
-    if (footerMode?.value == LoadStatus.loading) {
-      _startLoadTimer();
-    } else {
-      _cancelLoadTimer();
-    }
-  }
-
-  void _startRefreshTimer() {
-    _cancelRefreshTimer();
-    if (_refreshTimeout == null) return;
-    _refreshTimer = Timer(_refreshTimeout!, () {
-      if (!_isDisposed && headerMode?.value == RefreshStatus.refreshing) {
-        refreshFailed();
-      }
-    });
-  }
-
-  void _startLoadTimer() {
-    _cancelLoadTimer();
-    if (_loadTimeout == null) return;
-    _loadTimer = Timer(_loadTimeout!, () {
-      if (!_isDisposed && footerMode?.value == LoadStatus.loading) {
-        loadFailed();
-      }
-    });
-  }
-
-  void _cancelRefreshTimer() {
-    _refreshTimer?.cancel();
-    _refreshTimer = null;
-  }
-
-  void _cancelLoadTimer() {
-    _loadTimer?.cancel();
-    _loadTimer = null;
-  }
-
-  void _updateTimeouts({
-    required Duration? refreshTimeout,
-    required Duration? loadTimeout,
-  }) {
-    final bool refreshChanged = _refreshTimeout != refreshTimeout;
-    final bool loadChanged = _loadTimeout != loadTimeout;
-    _refreshTimeout = refreshTimeout;
-    _loadTimeout = loadTimeout;
-
-    if (refreshChanged && headerMode?.value == RefreshStatus.refreshing) {
-      _startRefreshTimer();
-    }
-    if (loadChanged && footerMode?.value == LoadStatus.loading) {
-      _startLoadTimer();
-    }
-  }
-
-  /// header status mode controll
-  RefreshNotifier<RefreshStatus>? headerMode;
-
-  /// footer status mode controll
-  RefreshNotifier<LoadStatus>? footerMode;
-
-  /// the scrollable inner's position
-  ///
-  /// notice that: position is null before build,
-  /// the value is get when the header or footer callback onPositionUpdated
-  ScrollPosition? position;
-
-  RefreshStatus? get headerStatus => headerMode?.value;
-
-  LoadStatus? get footerStatus => footerMode?.value;
-
-  bool get isRefresh => headerMode?.value == RefreshStatus.refreshing;
-
-  bool get isTwoLevel =>
-      headerMode?.value == RefreshStatus.twoLeveling ||
-      headerMode?.value == RefreshStatus.twoLevelOpening ||
-      headerMode?.value == RefreshStatus.twoLevelClosing;
-
-  bool get isLoading => footerMode?.value == LoadStatus.loading;
-
-  final bool initialRefresh;
-
-  /// Cached indicator states for O(1) access.
-  /// Registered by IndicatorStateMixin._updateListener() in indicator_wrap.dart
-  RefreshIndicatorState? headerIndicatorState;
-  LoadIndicatorState? footerIndicatorState;
-
-  void _bindState(SmartScrollState state) {
-    if (_isDisposed) {
-      throw StateError(
-        'A disposed RefreshController cannot be bound to SmartScroll.',
-      );
-    }
-    if (_refresherState != null) {
-      throw StateError(
-        'A RefreshController can only be used with one SmartScroll widget at a time. '
-        'Create a separate RefreshController for each SmartScroll (e.g. in TabBarView).',
-      );
-    }
-    _refresherState = state;
-  }
-
-  /// callback when the indicator is builded,and catch the scrollable's inner position
-  void onPositionUpdated(ScrollPosition newPosition) {
-    position?.isScrollingNotifier.removeListener(_listenScrollEnd);
-    position = newPosition;
-    position!.isScrollingNotifier.addListener(_listenScrollEnd);
-  }
-
-  void _detachPosition() {
-    _refresherState = null;
-    position?.isScrollingNotifier.removeListener(_listenScrollEnd);
-    position = null;
-    headerIndicatorState = null;
-    footerIndicatorState = null;
-    if (_isDisposed) {
-      _disposeNotifiers();
-    }
-  }
-
-  /// when bounce out of edge and stopped by overScroll or underScroll, it should be SpringBack to 0.0
-  /// but ScrollPhysics didn't provide one way to spring back when outOfEdge(stopped by applyBouncingCondition return != 0.0)
-  /// so for making it spring back, it should be trigger goBallistic make it spring back
-  void _listenScrollEnd() {
-    if (position != null && position!.outOfRange) {
-      position?.activity?.applyNewDimensions();
-    }
-  }
-
-  /// make the header enter refreshing state,and callback onRefresh
-  Future<void>? requestRefresh(
-      {bool needMove = true,
-      bool needCallback = true,
-      Duration duration = const Duration(milliseconds: 500),
-      Curve curve = Curves.easeOutCubic}) {
-    if (_isDisposed) return null;
-    assert(position != null,
-        'Try not to call requestRefresh() before build,please call after the ui was rendered');
-    if (isRefresh) {
-      return Future.value();
-    }
-    if (headerIndicatorState == null ||
-        !headerIndicatorState!.mounted ||
-        _refresherState == null) {
-      return null;
-    }
-    headerIndicatorState!.floating = true;
-
-    if (needMove && _refresherState!.mounted) {
-      _refresherState!.setCanDrag(false);
-    }
-    if (needMove) {
-      return Future<void>.delayed(const Duration(milliseconds: 50))
-          .then((_) async {
-        if (_isDisposed) return;
-        await position
-            ?.animateTo(position!.minScrollExtent - 0.0001,
-                duration: duration, curve: curve)
-            .then((_) {
-          if (_isDisposed) return;
-          if (_refresherState != null && _refresherState!.mounted) {
-            _refresherState!.setCanDrag(true);
-            if (needCallback) {
-              headerMode?.value = RefreshStatus.refreshing;
-            } else {
-              headerMode?.setValueWithNoNotify(RefreshStatus.refreshing);
-              if (headerIndicatorState != null &&
-                  headerIndicatorState!.mounted) {
-                headerIndicatorState!.update();
-              }
-            }
-          }
-        });
-      });
-    } else {
-      Future<void>.value().then((_) {
-        if (_isDisposed) return;
-        headerMode?.value = RefreshStatus.refreshing;
-      });
-    }
-    return null;
-  }
-
-  /// make the header enter refreshing state,and callback onRefresh
-  Future<void> requestTwoLevel(
-      {Duration duration = const Duration(milliseconds: 300),
-      Curve curve = Curves.easeOutCubic}) {
-    if (_isDisposed) return Future.value();
-    assert(position != null,
-        'Try not to call requestRefresh() before build,please call after the ui was rendered');
-    headerMode?.value = RefreshStatus.twoLevelOpening;
-    return Future<void>.delayed(const Duration(milliseconds: 50))
-        .then((_) async {
-      if (_isDisposed) return;
-      await position?.animateTo(position!.minScrollExtent,
-          duration: duration, curve: curve);
-    });
-  }
-
-  /// make the footer enter loading state,and callback onLoading
-  Future<void>? requestLoading(
-      {bool needMove = true,
-      bool needCallback = true,
-      Duration duration = const Duration(milliseconds: 300),
-      Curve curve = Curves.easeOutCubic}) {
-    if (_isDisposed) return null;
-    assert(position != null,
-        'Try not to call requestLoading() before build,please call after the ui was rendered');
-    if (isLoading) {
-      return Future.value();
-    }
-    if (footerIndicatorState == null ||
-        !footerIndicatorState!.mounted ||
-        _refresherState == null) {
-      return null;
-    }
-    footerIndicatorState!.floating = true;
-    if (needMove && _refresherState!.mounted) {
-      _refresherState!.setCanDrag(false);
-    }
-    if (needMove) {
-      return Future<void>.delayed(const Duration(milliseconds: 50))
-          .then((_) async {
-        if (_isDisposed) return;
-        await position
-            ?.animateTo(position!.maxScrollExtent,
-                duration: duration, curve: curve)
-            .then((_) {
-          if (_isDisposed) return;
-          if (_refresherState != null && _refresherState!.mounted) {
-            _refresherState!.setCanDrag(true);
-            if (needCallback) {
-              footerMode?.value = LoadStatus.loading;
-            } else {
-              footerMode?.setValueWithNoNotify(LoadStatus.loading);
-              if (footerIndicatorState != null &&
-                  footerIndicatorState!.mounted) {
-                footerIndicatorState!.update();
-              }
-            }
-          }
-        });
-      });
-    } else {
-      return Future<void>.value().then((_) {
-        if (_isDisposed) return;
-        footerMode?.value = LoadStatus.loading;
-      });
-    }
-  }
-
-  /// request complete,the header will enter complete state,
-  ///
-  /// resetFooterState : it will set the footer state from noData to idle
-  void refreshCompleted({bool resetFooterState = false}) {
-    if (_isDisposed) return;
-    headerMode?.value = RefreshStatus.completed;
-    if (resetFooterState) {
-      resetNoData();
-    }
-  }
-
-  /// end twoLeveling,will return back first floor
-  Future<void>? twoLevelComplete(
-      {Duration duration = const Duration(milliseconds: 500),
-      Curve curve = Curves.easeOutCubic}) {
-    if (_isDisposed) return null;
-    headerMode?.value = RefreshStatus.twoLevelClosing;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_isDisposed || position == null) return;
-      position!
-          .animateTo(0.0, duration: duration, curve: curve)
-          .whenComplete(() {
-        if (_isDisposed) return;
-        headerMode?.value = RefreshStatus.idle;
-      });
-    });
-    return null;
-  }
-
-  /// request failed,the header display failed state
-  void refreshFailed() {
-    if (_isDisposed) return;
-    headerMode?.value = RefreshStatus.failed;
-  }
-
-  /// not show success or failed, it will set header state to idle and spring back at once
-  void refreshToIdle() {
-    if (_isDisposed) return;
-    headerMode?.value = RefreshStatus.idle;
-  }
-
-  /// after data returned,set the footer state to idle
-  void loadComplete() {
-    if (_isDisposed) return;
-    // change state after ui update,else it will have a bug:twice loading
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_isDisposed) return;
-      footerMode?.value = LoadStatus.idle;
-    });
-  }
-
-  /// If catchError happen,you may call loadFailed indicate fetch data from network failed
-  void loadFailed() {
-    if (_isDisposed) return;
-    // change state after ui update,else it will have a bug:twice loading
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_isDisposed) return;
-      footerMode?.value = LoadStatus.failed;
-    });
-  }
-
-  /// load more success without error,but no data returned
-  void loadNoData() {
-    if (_isDisposed) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_isDisposed) return;
-      footerMode?.value = LoadStatus.noMore;
-    });
-  }
-
-  /// reset footer noData state  to idle
-  void resetNoData() {
-    if (_isDisposed) return;
-    if (footerMode?.value == LoadStatus.noMore) {
-      footerMode?.value = LoadStatus.idle;
-    }
-  }
-
-  /// Requests disposal of this controller.
-  ///
-  /// Public operations become no-ops immediately. If a [SmartScroll] is still
-  /// attached, notifier disposal is deferred until its State detaches so an
-  /// outgoing route can safely render its final frame.
-  void dispose() {
-    if (_isDisposed) return;
-    _isDisposed = true;
-    _cancelRefreshTimer();
-    _cancelLoadTimer();
-    if (_refresherState == null) {
-      _disposeNotifiers();
-    }
-  }
-
-  void _disposeNotifiers() {
-    if (_notifiersDisposed) return;
-    _notifiersDisposed = true;
-    headerMode?.removeListener(_onHeaderModeChanged);
-    footerMode?.removeListener(_onFooterModeChanged);
-    headerMode?.dispose();
-    footerMode?.dispose();
-    headerMode = null;
-    footerMode = null;
-  }
-}
-
-/// Controls how SmartScroll widgets behave in a subtree.the usage just like [ScrollConfiguration]
-///
-///
-/// see also:
-///
-/// * [SmartScroll], a widget help attach the refresh and load more function
-class RefreshConfiguration extends InheritedWidget {
-  const RefreshConfiguration(
-      {super.key,
-      required this.child,
-      this.headerBuilder,
-      this.footerBuilder,
-      this.dragSpeedRatio = 1.0,
-      this.shouldFooterFollowWhenNotFull,
-      this.enableScrollWhenTwoLevel = true,
-      this.enableLoadingWhenNoData = false,
-      this.enableBallisticRefresh = false,
-      this.springDescription = const SpringDescription(
-        mass: 1.0,
-        stiffness: 100,
-        damping: 16,
-      ),
-      this.enableScrollWhenRefreshCompleted = false,
-      this.enableLoadingWhenFailed = true,
-      this.twiceTriggerDistance = 150.0,
-      this.closeTwoLevelDistance = 80.0,
-      this.skipCanRefresh = false,
-      this.maxOverScrollExtent,
-      this.enableBallisticLoad = true,
-      this.maxUnderScrollExtent,
-      this.headerTriggerDistance = 80.0,
-      this.footerTriggerDistance = 15.0,
-      this.hideFooterWhenNotFull = false,
-      this.enableRefreshVibrate = true,
-      this.enableLoadMoreVibrate = true,
-      this.topHitBoundary,
-      this.bottomHitBoundary})
-      : assert(headerTriggerDistance > 0),
-        assert(twiceTriggerDistance > 0),
-        assert(closeTwoLevelDistance > 0),
-        assert(dragSpeedRatio > 0),
-        super(child: child);
-
-  /// Construct RefreshConfiguration to copy attributes from ancestor nodes
-  /// If the parameter is null, it will automatically help you to absorb the attributes of your ancestor Refresh Configuration, instead of having to copy them manually by yourself.
-  ///
-  RefreshConfiguration.copyAncestor({
-    super.key,
-    required BuildContext context,
-    required this.child,
-    IndicatorBuilder? headerBuilder,
-    IndicatorBuilder? footerBuilder,
-    double? dragSpeedRatio,
-    ShouldFollowContent? shouldFooterFollowWhenNotFull,
-    bool? enableScrollWhenTwoLevel,
-    bool? enableBallisticRefresh,
-    bool? enableBallisticLoad,
-    bool? enableLoadingWhenNoData,
-    SpringDescription? springDescription,
-    bool? enableScrollWhenRefreshCompleted,
-    bool? enableLoadingWhenFailed,
-    double? twiceTriggerDistance,
-    double? closeTwoLevelDistance,
-    bool? skipCanRefresh,
-    double? maxOverScrollExtent,
-    double? maxUnderScrollExtent,
-    double? topHitBoundary,
-    double? bottomHitBoundary,
-    double? headerTriggerDistance,
-    double? footerTriggerDistance,
-    bool? enableRefreshVibrate,
-    bool? enableLoadMoreVibrate,
-    bool? hideFooterWhenNotFull,
-  })  : assert(RefreshConfiguration.of(context) != null,
-            'search RefreshConfiguration anscestor return null,please  Make sure that RefreshConfiguration is the ancestor of that element'),
-        headerBuilder =
-            headerBuilder ?? RefreshConfiguration.of(context)!.headerBuilder,
-        footerBuilder =
-            footerBuilder ?? RefreshConfiguration.of(context)!.footerBuilder,
-        dragSpeedRatio =
-            dragSpeedRatio ?? RefreshConfiguration.of(context)!.dragSpeedRatio,
-        twiceTriggerDistance = twiceTriggerDistance ??
-            RefreshConfiguration.of(context)!.twiceTriggerDistance,
-        headerTriggerDistance = headerTriggerDistance ??
-            RefreshConfiguration.of(context)!.headerTriggerDistance,
-        footerTriggerDistance = footerTriggerDistance ??
-            RefreshConfiguration.of(context)!.footerTriggerDistance,
-        springDescription = springDescription ??
-            RefreshConfiguration.of(context)!.springDescription,
-        hideFooterWhenNotFull = hideFooterWhenNotFull ??
-            RefreshConfiguration.of(context)!.hideFooterWhenNotFull,
-        maxOverScrollExtent = maxOverScrollExtent ??
-            RefreshConfiguration.of(context)!.maxOverScrollExtent,
-        maxUnderScrollExtent = maxUnderScrollExtent ??
-            RefreshConfiguration.of(context)!.maxUnderScrollExtent,
-        topHitBoundary =
-            topHitBoundary ?? RefreshConfiguration.of(context)!.topHitBoundary,
-        bottomHitBoundary = bottomHitBoundary ??
-            RefreshConfiguration.of(context)!.bottomHitBoundary,
-        skipCanRefresh =
-            skipCanRefresh ?? RefreshConfiguration.of(context)!.skipCanRefresh,
-        enableScrollWhenRefreshCompleted = enableScrollWhenRefreshCompleted ??
-            RefreshConfiguration.of(context)!.enableScrollWhenRefreshCompleted,
-        enableScrollWhenTwoLevel = enableScrollWhenTwoLevel ??
-            RefreshConfiguration.of(context)!.enableScrollWhenTwoLevel,
-        enableBallisticRefresh = enableBallisticRefresh ??
-            RefreshConfiguration.of(context)!.enableBallisticRefresh,
-        enableBallisticLoad = enableBallisticLoad ??
-            RefreshConfiguration.of(context)!.enableBallisticLoad,
-        enableLoadingWhenNoData = enableLoadingWhenNoData ??
-            RefreshConfiguration.of(context)!.enableLoadingWhenNoData,
-        enableLoadingWhenFailed = enableLoadingWhenFailed ??
-            RefreshConfiguration.of(context)!.enableLoadingWhenFailed,
-        closeTwoLevelDistance = closeTwoLevelDistance ??
-            RefreshConfiguration.of(context)!.closeTwoLevelDistance,
-        enableRefreshVibrate = enableRefreshVibrate ??
-            RefreshConfiguration.of(context)!.enableRefreshVibrate,
-        enableLoadMoreVibrate = enableLoadMoreVibrate ??
-            RefreshConfiguration.of(context)!.enableLoadMoreVibrate,
-        shouldFooterFollowWhenNotFull = shouldFooterFollowWhenNotFull ??
-            RefreshConfiguration.of(context)!.shouldFooterFollowWhenNotFull,
-        super(child: child);
-  @override
-  // ignore: overridden_fields
-  final Widget child;
-
-  /// global default header builder
-  final IndicatorBuilder? headerBuilder;
-
-  /// global default footer builder
-  final IndicatorBuilder? footerBuilder;
-
-  /// custom spring animate
-  final SpringDescription springDescription;
-
-  /// If need to refreshing now when reaching triggerDistance
-  final bool skipCanRefresh;
-
-  /// if it should follow content for different state
-  final ShouldFollowContent? shouldFooterFollowWhenNotFull;
-
-  /// when listView data small(not enough one page) , it should be hide
-  final bool hideFooterWhenNotFull;
-
-  /// whether user can drag viewport when twoLeveling
-  final bool enableScrollWhenTwoLevel;
-
-  /// whether user can drag viewport when refresh complete and spring back
-  final bool enableScrollWhenRefreshCompleted;
-
-  /// whether trigger refresh by  BallisticScrollActivity
-  final bool enableBallisticRefresh;
-
-  /// whether trigger loading by  BallisticScrollActivity
-  final bool enableBallisticLoad;
-
-  /// whether footer can trigger load by reaching footerDistance when failed state
-  final bool enableLoadingWhenFailed;
-
-  /// whether footer can trigger load by reaching footerDistance when inNoMore state
-  final bool enableLoadingWhenNoData;
-
-  /// overScroll distance of trigger refresh
-  final double headerTriggerDistance;
-
-  ///	the overScroll distance of trigger twoLevel
-  final double twiceTriggerDistance;
-
-  /// Close the bottom crossing distance on the second floor, premise:enableScrollWhenTwoLevel is true
-  final double closeTwoLevelDistance;
-
-  /// the extentAfter distance of trigger loading
-  final double footerTriggerDistance;
-
-  /// the speed ratio when dragging overScroll ,compute=origin physics dragging speed *dragSpeedRatio
-  final double dragSpeedRatio;
-
-  /// max overScroll distance when out of edge
-  final double? maxOverScrollExtent;
-
-  /// 	max underScroll distance when out of edge
-  final double? maxUnderScrollExtent;
-
-  /// The boundary is located at the top edge and stops when inertia rolls over the boundary distance
-  final double? topHitBoundary;
-
-  /// The boundary is located at the bottom edge and stops when inertia rolls under the boundary distance
-  final double? bottomHitBoundary;
-
-  /// toggle of  refresh vibrate
-  final bool enableRefreshVibrate;
-
-  final bool enableLoadMoreVibrate;
-
-  static RefreshConfiguration? of(BuildContext context) {
-    return context.dependOnInheritedWidgetOfExactType<RefreshConfiguration>();
-  }
-
-  @override
-  bool updateShouldNotify(RefreshConfiguration oldWidget) {
-    return skipCanRefresh != oldWidget.skipCanRefresh ||
-        hideFooterWhenNotFull != oldWidget.hideFooterWhenNotFull ||
-        dragSpeedRatio != oldWidget.dragSpeedRatio ||
-        enableScrollWhenRefreshCompleted !=
-            oldWidget.enableScrollWhenRefreshCompleted ||
-        enableBallisticRefresh != oldWidget.enableBallisticRefresh ||
-        enableScrollWhenTwoLevel != oldWidget.enableScrollWhenTwoLevel ||
-        closeTwoLevelDistance != oldWidget.closeTwoLevelDistance ||
-        footerTriggerDistance != oldWidget.footerTriggerDistance ||
-        headerTriggerDistance != oldWidget.headerTriggerDistance ||
-        twiceTriggerDistance != oldWidget.twiceTriggerDistance ||
-        maxUnderScrollExtent != oldWidget.maxUnderScrollExtent ||
-        oldWidget.maxOverScrollExtent != maxOverScrollExtent ||
-        enableBallisticRefresh != oldWidget.enableBallisticRefresh ||
-        enableLoadingWhenFailed != oldWidget.enableLoadingWhenFailed ||
-        topHitBoundary != oldWidget.topHitBoundary ||
-        enableRefreshVibrate != oldWidget.enableRefreshVibrate ||
-        enableLoadMoreVibrate != oldWidget.enableLoadMoreVibrate ||
-        bottomHitBoundary != oldWidget.bottomHitBoundary;
-  }
-}
-
-class RefreshNotifier<T> extends ChangeNotifier implements ValueListenable<T> {
-  /// Creates a [ChangeNotifier] that wraps this value.
-  RefreshNotifier(this._value);
-  T _value;
-
-  @override
-  T get value => _value;
-
-  set value(T newValue) {
-    if (_value == newValue) {
-      return;
-    }
-    _value = newValue;
-    notifyListeners();
-  }
-
-  void setValueWithNoNotify(T newValue) {
-    if (_value == newValue) {
-      return;
-    }
-    _value = newValue;
-  }
-
-  @override
-  String toString() => '${describeIdentity(this)}($value)';
 }

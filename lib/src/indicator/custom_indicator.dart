@@ -36,7 +36,7 @@ typedef FooterBuilder = Widget Function(BuildContext context, LoadStatus? mode);
 ///      },
 ///    )
 /// ```
-/// If you need to listen overScroll event do some animate,you should use [OnOffsetChange] callback in [SmartScroll]
+/// If you need to listen overScroll event do some animate,you should use [OffsetCallBack] (`onOffsetChange`) or [RefreshController.headerOffsetNotifier] in [SmartScroll]
 /// finally,If your indicator contain more complex animation and need to update frequently ,I suggest you extends [RefreshIndicator] to implements
 ///
 /// See also

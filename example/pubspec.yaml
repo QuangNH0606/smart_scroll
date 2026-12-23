@@ -37,6 +37,7 @@ dependencies:
   # Use with the CupertinoIcons class for iOS style icons.
   # smart_scroll: ^1.0.0
   cupertino_icons: ^1.0.6
+  photo_manager: ^3.12.0
 
 dev_dependencies:
   flutter_test:

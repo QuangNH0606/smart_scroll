@@ -1,8 +1,8 @@
 name: smart_scroll
 description: >-
-  A Flutter widget for pull-to-refresh and infinite scroll pagination.
-  Supports custom indicators and horizontal/vertical scrolling.
-version: 1.0.5
+  Pull-to-refresh and load-more for ListView, GridView and CustomScrollView, with
+  ready-made and custom indicators, and loading, empty and error states.
+version: 1.1.0
 homepage: https://github.com/QuangNH0606/smart_scroll
 repository: https://github.com/QuangNH0606/smart_scroll
 issue_tracker: https://github.com/QuangNH0606/smart_scroll/issues
@@ -15,16 +15,18 @@ topics:
   - loading
 
 screenshots:
-  - description: 'Basic pull-to-refresh and load more example'
-    path: arts/example1.gif
-  - description: 'WaterDrop refresh header indicator'
-    path: arts/example2.gif
-  - description: 'Reverse and horizontal scrolling'
-    path: arts/example3.gif
+  - description: 'Home screen of the example app'
+    path: doc/assets/studio_home.png
+  - description: 'Very long list that keeps a limited number of items in memory'
+    path: doc/assets/memory_benchmark.png
+  - description: 'Chat that loads older messages above the visible ones'
+    path: doc/assets/bidirectional_chat.png
+  - description: 'Built-in refresh headers'
+    path: doc/assets/indicator_gallery.png
 
 environment:
   sdk: '>=3.3.4 <4.0.0'
-  flutter: ">=1.17.0"
+  flutter: ">=3.27.0"
 
 dependencies:
   flutter:

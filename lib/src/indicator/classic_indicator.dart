@@ -1,5 +1,7 @@
+// ignore: deprecated_member_use
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart'
     hide RefreshIndicator, RefreshIndicatorState;
 import 'package:smart_scroll/src/internals/refresh_localizations.dart';
@@ -25,7 +27,8 @@ class ClassicHeader extends RefreshIndicator {
     super.height,
     super.completeDuration = const Duration(milliseconds: 600),
     this.outerBuilder,
-    this.textStyle = const TextStyle(color: Colors.grey),
+    this.textStyle = const TextStyle(
+        color: Color(0xFF64748B), fontSize: 13, fontWeight: FontWeight.w500),
     this.releaseText,
     this.refreshingText,
     this.canTwoLevelIcon,
@@ -35,7 +38,7 @@ class ClassicHeader extends RefreshIndicator {
     this.failedText,
     this.idleText,
     this.iconPos = IconPosition.left,
-    this.spacing = 15.0,
+    this.spacing = 8.0,
     this.refreshingIcon,
     this.failedIcon = const Icon(Icons.error, color: Colors.grey),
     this.completeIcon = const Icon(Icons.done, color: Colors.grey),
@@ -179,7 +182,8 @@ class ClassicFooter extends LoadIndicator {
     super.loadStyle,
     super.height,
     this.outerBuilder,
-    this.textStyle = const TextStyle(color: Colors.grey),
+    this.textStyle = const TextStyle(
+        color: Color(0xFF64748B), fontSize: 13, fontWeight: FontWeight.w500),
     this.loadingText,
     this.noDataText,
     this.noMoreIcon,
@@ -188,7 +192,7 @@ class ClassicFooter extends LoadIndicator {
     this.canLoadingText,
     this.failedIcon = const Icon(Icons.error, color: Colors.grey),
     this.iconPos = IconPosition.left,
-    this.spacing = 15.0,
+    this.spacing = 8.0,
     this.completeDuration = const Duration(milliseconds: 300),
     this.loadingIcon,
     this.canLoadingIcon = const Icon(Icons.autorenew, color: Colors.grey),

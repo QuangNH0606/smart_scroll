@@ -1,28 +1,48 @@
-# FVM files
+# Dart/Flutter generated
+.dart_tool/
+.packages
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+pubspec.lock
+
+# FVM
 .fvm/
 .fvmrc
 
-# IDE files
+# IDE
 .vscode/
+.idea/
+**/.idea/
 *.iml
+**/*.iml
 *.ipr
 *.iws
-.idea/
+.atom/
 
-# Build files
-build/
-.dart_tool/
-pubspec.lock
-
-# CI/CD & GitHub
+# CI/CD & Git
 .github/
 .gitignore
 
-# Example build artifacts
+# Example app generated & build caches
 example/.metadata
 example/pubspec.lock
+example/.dart_tool/
 example/build/
+example/android/.gradle/
+example/android/.kotlin/
+example/android/local.properties
+example/android/app/build/
+example/ios/Pods/
+example/ios/.symlinks/
+example/ios/Flutter/flutter_export_environment.sh
+example/ios/Flutter/Generated.xcconfig
 
 # OS files
 .DS_Store
+**/.DS_Store
 Thumbs.db
+
+# Exclude README motion GIFs from the pub.dev tarball (served via raw.githubusercontent.com)
+# Keep doc/assets/*.png for pubspec.yaml screenshots carousel
+doc/assets/gif/
