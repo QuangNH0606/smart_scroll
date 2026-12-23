@@ -77,20 +77,33 @@ abstract class RefreshIndicatorState<T extends RefreshIndicator>
   /// new one was requested in the meantime.
   void cancelPendingCompletion() => _modeToken++;
 
+  RenderSliverRefresh? get _renderHeader {
+    final RenderObject? sliver = renderSliver;
+    return sliver is RenderSliverRefresh ? sliver : null;
+  }
+
+  /// Scroll offset relative to where the content starts.
+  double get _contentPixels =>
+      _position!.pixels - (_renderHeader?.leadingEdge ?? 0.0);
+
   bool _inVisual() {
-    return _position!.pixels < 0.0;
+    return _contentPixels < 0.0;
   }
 
   @override
   double _calculateScrollOffset() {
-    return (floating
+    // A header that grows backward opens before the content instead of pushing it,
+    // so its own extent is already part of the offset. Front takes no extent.
+    final bool isExtentIncluded = widget.refreshStyle != RefreshStyle.Front &&
+        (_renderHeader?.growsBackward ?? false);
+    return (floating && !isExtentIncluded
             ? (mode == RefreshStatus.twoLeveling ||
                     mode == RefreshStatus.twoLevelOpening ||
                     mode == RefreshStatus.twoLevelClosing
                 ? refresherState!.viewportExtent
                 : widget.height)
             : 0.0) -
-        (_position?.pixels as num);
+        _contentPixels;
   }
 
   @override
@@ -99,7 +112,7 @@ abstract class RefreshIndicatorState<T extends RefreshIndicator>
       return;
     }
     // Fast in-bounds short-circuit: 0 method dispatches while scrolling inside list content
-    if (!floating && _position!.pixels > 0.0 && mode == RefreshStatus.idle) {
+    if (!floating && _contentPixels > 0.0 && mode == RefreshStatus.idle) {
       final ctrl = _activeController;
       if (ctrl != null && ctrl.headerOffsetNotifier.value != 0.0) {
         ctrl.headerOffsetNotifier.value = 0.0;

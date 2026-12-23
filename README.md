@@ -359,6 +359,33 @@ SmartScroll.async(
 );
 ```
 
+### App bars and custom slivers
+
+Pass `slivers` to combine app bars, banners and lists. The header opens below the pinned bars at the start, and the footer comes last:
+
+```dart
+SmartScroll.async(
+  onAsyncRefresh: _refresh,
+  onAsyncLoading: _loadMore,
+  isEmpty: posts.isEmpty,
+  emptyBuilder: (context) => const EmptyView(),
+  slivers: [
+    const SliverAppBar(title: Text('Posts'), pinned: true),
+    const SliverToBoxAdapter(child: PromoBanner()),
+    SliverList.builder(
+      itemCount: posts.length,
+      itemBuilder: (context, index) => PostTile(posts[index]),
+    ),
+  ],
+);
+```
+
+- `SliverAppBar`, `CupertinoSliverNavigationBar` and `SliverPersistentHeader` at the start stay visible while the loading, empty or error view replaces the rest.
+- A bar wrapped in your own widget cannot be recognized. Set `leadingSliverCount` to the number of slivers at the start that are pinned bars.
+- List the bar and the content separately. If both are in one `SliverMainAxisGroup`, a header that takes up space opens above the group and pushes the bar down.
+- With both `slivers` and `child`, the slivers of `child` follow those in `slivers`.
+- To use `center` or `anchor`, pass a `CustomScrollView` as `child`. The header then opens before its first sliver.
+
 For animated or reorderable lists, place `SliverAnimatedList` or `SliverReorderableList` inside a `CustomScrollView`.
 
 ## API Reference
@@ -369,7 +396,8 @@ For animated or reorderable lists, place `SliverAnimatedList` or `SliverReordera
 | Property | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
 | `child` | `Widget?` | `null` | Direct `ScrollView` (`ListView`, `GridView`, `CustomScrollView`) |
-| `slivers` | `List<Widget>?` | `null` | Direct sliver list alternative to `child` |
+| `slivers` | `List<Widget>?` | `null` | Slivers between header and footer, before those of `child` |
+| `leadingSliverCount` | `int?` | Detected | How many slivers at the start are pinned app bars |
 | `controller` | `RefreshController` | Auto in `.async` | Controls refresh/load state and reactive offset notifiers |
 | `header` / `footer` | `Widget?` | `RefreshConfiguration` | Refresh header and load-more footer indicators |
 | `enablePullDown` | `bool` | `true` | Enable pull-to-refresh |

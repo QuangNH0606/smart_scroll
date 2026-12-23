@@ -41,6 +41,7 @@ class SmartScroll extends StatefulWidget {
     required this.controller,
     this.child,
     this.slivers,
+    this.leadingSliverCount,
     this.header,
     this.footer,
     this.enablePullDown = true,
@@ -68,7 +69,8 @@ class SmartScroll extends StatefulWidget {
     this.physics,
     this.scrollDirection,
     this.scrollController,
-  }) : builder = null;
+  })  : assert(leadingSliverCount == null || leadingSliverCount >= 0),
+        builder = null;
 
   /// Ergonomic async constructor with optional [controller], out-of-the-box
   /// velocity-adaptive predictive loading, first-page lifecycle builders
@@ -79,6 +81,7 @@ class SmartScroll extends StatefulWidget {
     RefreshController? controller,
     this.child,
     this.slivers,
+    this.leadingSliverCount,
     this.header,
     this.footer,
     bool? enablePullDown,
@@ -104,7 +107,8 @@ class SmartScroll extends StatefulWidget {
     this.physics,
     this.scrollDirection,
     this.scrollController,
-  })  : controller = controller ?? _autoManagedPlaceholder,
+  })  : assert(leadingSliverCount == null || leadingSliverCount >= 0),
+        controller = controller ?? _autoManagedPlaceholder,
         enablePullDown = enablePullDown ?? (onAsyncRefresh != null),
         enablePullUp = enablePullUp ?? (onAsyncLoading != null),
         enablePredictiveLoading =
@@ -141,6 +145,7 @@ class SmartScroll extends StatefulWidget {
         footer = null,
         child = null,
         slivers = null,
+        leadingSliverCount = null,
         isInitialLoading = false,
         isEmpty = false,
         initialError = null,
@@ -159,8 +164,19 @@ class SmartScroll extends StatefulWidget {
   /// Main content child widget.
   final Widget? child;
 
-  /// Slivers content list.
+  /// Slivers shown between the header and the footer, before those of [child].
   final List<Widget>? slivers;
+
+  /// How many slivers at the start are app bars.
+  ///
+  /// The header opens below them, so they must be pinned, and they stay visible
+  /// when [isInitialLoading], [initialError] or [isEmpty] replaces the content.
+  ///
+  /// By default this counts every [SliverAppBar], [CupertinoSliverNavigationBar],
+  /// [SliverPersistentHeader] and [SliverOverlapInjector] at the start, except
+  /// that the header stays above bars which are not pinned. Set it if a bar is
+  /// wrapped in another widget, which cannot be recognized.
+  final int? leadingSliverCount;
 
   /// Header indicator displayed before content.
   final Widget? header;
@@ -322,117 +338,55 @@ class SmartScrollState extends State<SmartScroll> {
       (widget.initialError != null && widget.initialErrorBuilder != null) ||
       (widget.isEmpty && widget.emptyBuilder != null);
 
-  List<Widget>? _buildSliversByChild(
-    BuildContext context,
-    Widget? child,
-    RefreshConfiguration? configuration,
-  ) {
-    final Widget? lifecycleView = _resolveLifecycleStateView(context);
-    if (lifecycleView != null) {
-      final List<Widget> overrideSlivers = <Widget>[
-        SliverFillRemaining(
-          hasScrollBody: false,
-          child: lifecycleView,
-        ),
-      ];
-      if ((widget.enablePullDown || widget.enableTwoLevel) &&
-          !widget.isInitialLoading) {
-        overrideSlivers.insert(
-          0,
-          widget.header ??
-              (configuration?.headerBuilder != null
-                  ? configuration?.headerBuilder!()
-                  : null) ??
-              defaultHeader,
-        );
-      }
-      return overrideSlivers;
-    }
-
-    if (child == null) {
+  /// The content of [SmartScroll.slivers] followed by that of [child], or null if
+  /// [child] brings its own viewport.
+  List<Widget>? _buildContentSlivers(BuildContext context) {
+    final Widget? child = widget.child;
+    if (child is Scrollable) {
       return null;
     }
-
-    List<Widget>? slivers;
-    if (child is ScrollView) {
-      if (child is BoxScrollView) {
-        final Widget sliver = child.buildChildLayout(context);
-        if (child.padding != null) {
-          slivers = [SliverPadding(sliver: sliver, padding: child.padding!)];
-        } else {
-          slivers = [sliver];
-        }
-      } else {
-        slivers = List.from(child.buildSlivers(context), growable: true);
-      }
-    } else if (child is! Scrollable) {
-      slivers = [
-        SliverRefreshBody(
-          child: child,
-        )
-      ];
+    final List<Widget> slivers = List<Widget>.of(widget.slivers ?? const []);
+    if (child is BoxScrollView) {
+      final Widget sliver = child.buildChildLayout(context);
+      slivers.add(child.padding != null
+          ? SliverPadding(sliver: sliver, padding: child.padding!)
+          : sliver);
+    } else if (child is ScrollView) {
+      slivers.addAll(child.buildSlivers(context));
+    } else if (child != null) {
+      slivers.add(SliverRefreshBody(child: child));
     }
-    if (widget.enablePullDown || widget.enableTwoLevel) {
-      final Widget headerWidget = widget.header ??
-          (configuration?.headerBuilder != null
-              ? configuration?.headerBuilder!()
-              : null) ??
-          defaultHeader;
-      if (slivers != null) {
-        final int insertIdx = _resolveHeaderInsertIndex(slivers, headerWidget);
-        slivers.insert(insertIdx, headerWidget);
-      }
-    }
-    if (widget.enablePullUp) {
-      slivers?.add(
-        widget.footer ??
-            (configuration?.footerBuilder != null
-                ? configuration?.footerBuilder!()
-                : null) ??
-            defaultFooter,
-      );
-    }
-
     return slivers;
   }
 
+  /// Adds the header and the footer to [content], or replaces everything below the
+  /// app bars with the current first-page state.
   List<Widget> _buildFinalSlivers(
     BuildContext context,
     RefreshConfiguration? conf,
-    List<Widget>? childSlivers,
-  ) {
-    if (_hasActiveLifecycleOverride && childSlivers != null) {
-      return childSlivers;
+    List<Widget> content, {
+    required bool hasCenter,
+  }) {
+    final Widget? lifecycleView = _resolveLifecycleStateView(context);
+    final List<Widget> slivers = lifecycleView == null
+        ? content
+        : <Widget>[
+            ...content.take(_countLeadingBars(content, pinnedOnly: false)),
+            SliverFillRemaining(hasScrollBody: false, child: lifecycleView),
+          ];
+
+    if ((widget.enablePullDown || widget.enableTwoLevel) &&
+        (lifecycleView == null || !widget.isInitialLoading)) {
+      final Widget header =
+          widget.header ?? conf?.headerBuilder?.call() ?? defaultHeader;
+      slivers.insert(
+          hasCenter ? 0 : _resolveHeaderInsertIndex(slivers, header), header);
     }
-    if (widget.child == null) {
-      final Widget? lifecycleView = _resolveLifecycleStateView(context);
-      if (lifecycleView != null) {
-        return <Widget>[
-          if ((widget.enablePullDown || widget.enableTwoLevel) &&
-              !widget.isInitialLoading)
-            widget.header ?? (conf?.headerBuilder?.call()) ?? defaultHeader,
-          SliverFillRemaining(
-            hasScrollBody: false,
-            child: lifecycleView,
-          ),
-        ];
-      }
-      final List<Widget> finalSlivers = List<Widget>.from(widget.slivers ?? []);
-      if (widget.enablePullDown || widget.enableTwoLevel) {
-        final Widget headerWidget =
-            widget.header ?? (conf?.headerBuilder?.call()) ?? defaultHeader;
-        final int insertIdx =
-            _resolveHeaderInsertIndex(finalSlivers, headerWidget);
-        finalSlivers.insert(insertIdx, headerWidget);
-      }
-      if (widget.enablePullUp) {
-        finalSlivers.add(
-            widget.footer ?? (conf?.footerBuilder?.call()) ?? defaultFooter);
-      }
-      return finalSlivers;
-    } else {
-      return [...widget.slivers ?? [], ...childSlivers ?? []];
+    if (widget.enablePullUp && lifecycleView == null) {
+      slivers
+          .add(widget.footer ?? conf?.footerBuilder?.call() ?? defaultFooter);
     }
+    return slivers;
   }
 
   /// Determines where to insert [headerWidget] in [slivers]:
@@ -441,24 +395,30 @@ class SmartScrollState extends State<SmartScroll> {
   ///   subsequent `SliverAppBar`s anchored at `0.0`.
   /// - Non-`Front` headers (`Follow`, `UnFollow`, `Behind` — iOS Cupertino,
   ///   `WaterDropHeader`, `ClassicHeader`, `BuilderHeader`) are placed **after**
-  ///   leading `SliverOverlapInjector`s, `CupertinoSliverNavigationBar`s, or
-  ///   pinned `SliverAppBar`s so the app bar stays flush with the top edge of the
-  ///   viewport (zero top gap) and the indicator opens cleanly below the header.
+  ///   the pinned bars at the start, so these stay flush with the top edge of the
+  ///   viewport (zero top gap) and the indicator opens cleanly below them.
   int _resolveHeaderInsertIndex(List<Widget> slivers, Widget headerWidget) {
-    if (widget.enableTwoLevel || slivers.isEmpty) {
-      return 0;
-    }
     final bool isFrontHeader = headerWidget is RefreshIndicator &&
         headerWidget.refreshStyle == RefreshStyle.Front;
-    if (isFrontHeader) {
+    if (widget.enableTwoLevel || isFrontHeader) {
       return 0;
+    }
+    return _countLeadingBars(slivers, pinnedOnly: true);
+  }
+
+  /// How many of the first [slivers] are app bars.
+  int _countLeadingBars(List<Widget> slivers, {required bool pinnedOnly}) {
+    final int? count = widget.leadingSliverCount;
+    if (count != null) {
+      return math.min(count, slivers.length);
     }
     int index = 0;
     while (index < slivers.length) {
       final Widget s = slivers[index];
       if (s is SliverOverlapInjector ||
           s is CupertinoSliverNavigationBar ||
-          (s is SliverAppBar && s.pinned)) {
+          (s is SliverAppBar && (s.pinned || !pinnedOnly)) ||
+          (s is SliverPersistentHeader && (s.pinned || !pinnedOnly))) {
         index++;
       } else {
         break;
@@ -518,10 +478,10 @@ class SmartScrollState extends State<SmartScroll> {
 
   Widget? _buildBodyBySlivers(
     Widget? childView,
-    List<Widget>? slivers,
     RefreshConfiguration? conf,
   ) {
     Widget? body;
+    final List<Widget>? content = _buildContentSlivers(context);
     if (childView is! Scrollable) {
       bool? primary = widget.primary;
       Key? key;
@@ -538,6 +498,8 @@ class SmartScrollState extends State<SmartScroll> {
       ScrollViewKeyboardDismissBehavior? keyboardDismissBehavior;
       String? restorationId;
       Clip? clipBehavior;
+      ScrollBehavior? scrollBehavior;
+      HitTestBehavior? hitTestBehavior;
 
       if (childView is ScrollView) {
         primary = primary ?? childView.primary;
@@ -556,6 +518,20 @@ class SmartScrollState extends State<SmartScroll> {
         restorationId = restorationId ?? childView.restorationId;
         clipBehavior = clipBehavior ?? childView.clipBehavior;
         scrollController = scrollController ?? childView.controller;
+        scrollBehavior = childView.scrollBehavior;
+        hitTestBehavior = childView.hitTestBehavior;
+      }
+      if (center != null) {
+        // Without anything before the center, the plain layout is the same and
+        // lets the header be the center. First-page states have no center.
+        final int index = content!.indexWhere((Widget s) => s.key == center);
+        if (_hasActiveLifecycleOverride || (index == 0 && (anchor ?? 0) == 0)) {
+          center = null;
+        } else if (index >= 0) {
+          center = const ValueKey<Type>(SliverRefreshCenter);
+          content[index] =
+              SliverRefreshCenter(key: center, sliver: content[index]);
+        }
       }
       body = CustomScrollView(
         controller: scrollController,
@@ -570,10 +546,13 @@ class SmartScrollState extends State<SmartScroll> {
             keyboardDismissBehavior ?? ScrollViewKeyboardDismissBehavior.manual,
         anchor: anchor ?? 0.0,
         restorationId: restorationId,
+        scrollBehavior: scrollBehavior,
+        hitTestBehavior: hitTestBehavior ?? HitTestBehavior.opaque,
         center: center,
         physics: _getScrollPhysics(
             conf, physics ?? const AlwaysScrollableScrollPhysics()),
-        slivers: _buildFinalSlivers(context, conf, slivers),
+        slivers: _buildFinalSlivers(context, conf, content!,
+            hasCenter: center != null),
         dragStartBehavior: dragStartBehavior ?? DragStartBehavior.start,
         reverse: reverse ?? false,
       );
@@ -1078,9 +1057,7 @@ class SmartScrollState extends State<SmartScroll> {
         ) as RefreshPhysics,
       );
     } else {
-      final List<Widget>? slivers =
-          _buildSliversByChild(context, widget.child, configuration);
-      body = _buildBodyBySlivers(widget.child, slivers, configuration);
+      body = _buildBodyBySlivers(widget.child, configuration);
     }
     if (configuration == null) {
       body = RefreshConfiguration(child: body!);

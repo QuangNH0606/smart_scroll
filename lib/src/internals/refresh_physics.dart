@@ -297,8 +297,9 @@ class RefreshPhysics extends ScrollPhysics {
     if (scrollPosition != null &&
         scrollPosition.activity is BallisticScrollActivity) {
       if (topHitBoundary != null && topHitBoundary != double.infinity) {
-        if (value < -topHitBoundary! && -topHitBoundary! <= position.pixels) {
-          return value + topHitBoundary!;
+        final double boundary = position.minScrollExtent - topHitBoundary!;
+        if (value < boundary && boundary <= position.pixels) {
+          return value - boundary;
         }
       }
       if (bottomHitBoundary != null && bottomHitBoundary != double.infinity) {

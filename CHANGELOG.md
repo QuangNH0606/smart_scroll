@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Controller-less Async & Declarative Lifecycle Views (`SmartScroll.async`)**: Auto-managed `RefreshController` lifecycle with automatic `completed` / `noMore` / `failed` transitions, race-safe request epochs, and viewport-filling `initialLoadingBuilder`, `emptyBuilder`, and `initialErrorBuilder` slots that keep pull-to-refresh active.
 - **Desktop/Web Mouse-Wheel & Programmatic Scroll Pagination**: `LoadIndicatorState` now triggers seamlessly during `DrivenScrollActivity` (`animateTo`, smooth mouse wheels) and discrete `PointerScrollEvent` ticks, not just touch drag/ballistic flings.
 - **WCAG Accessibility & Reduce Motion**: Added localized `Semantics` (`liveRegion` status announcements and `button` role on retryable failed indicators) and honored `MediaQuery.maybeDisableAnimationsOf` for instant snap-back when OS Reduce Motion is enabled.
+- **Explicit Header Position (`leadingSliverCount`)**: Tells `SmartScroll` how many slivers at the start are pinned app bars, for bars wrapped in another widget.
 - **Reactive Drag Offset Notifiers**: Added zero-allocation `headerOffsetNotifier` and `footerOffsetNotifier` on `RefreshController`.
 - **Predictive Pre-fetching Pagination**: Added `enablePredictiveLoading` and `preloadThreshold` in `RefreshConfiguration` to trigger load-more ahead of time before reaching the end of the scroll list, eliminating loading stutter.
 - **RubberBandMath Engine**: Added `RubberBandMath` utility implementing Apple UIKit's authentic non-linear hyperbolic rubber-band elasticity formula ($\Delta x = \frac{x \cdot d \cdot c}{d + c \cdot x}$ with $c = 0.55$) and empirical momentum stacking for silky 120Hz ProMotion feel.
@@ -23,6 +24,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Modular Core Architecture**: Decoupled monolithic codebase into dedicated modules (`core/enums.dart`, `core/refresh_controller.dart`, `core/refresh_configuration.dart`, `core/refresh_notifier.dart`, `physics/rubber_band_math.dart`).
 
 ### Fixed
+- **`slivers` Together with `child`**: The header now opens above all of the content instead of between the two, where it was invisible while pulling.
+- **App Bars in First-Page States**: The loading, empty and error views no longer remove the app bars at the start of the slivers.
+- **Pinned `SliverPersistentHeader`**: The header now opens below it, as it does for `SliverAppBar`.
+- **`CustomScrollView.center`**: Pull-to-refresh now works when `center` is set. The header was invisible and stayed in `completed`.
+- **Dropped `CustomScrollView` Settings**: `scrollBehavior` and `hitTestBehavior` of a `child` are no longer ignored.
 - **Failed Footer Retry**: Tapping a failed footer now retries the load when no `onClick` is provided. A custom `onClick` still takes full control.
 - **Hidden Footer Deadlock**: With `hideFooterWhenNotFull`, a load requested or completed while the footer is hidden no longer leaves pagination stuck.
 - **Short First Page**: With predictive loading (on by default in `SmartScroll.async`), pages now keep loading while a list or grid is too short to scroll, instead of waiting for a drag.

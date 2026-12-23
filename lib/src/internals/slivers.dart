@@ -134,6 +134,17 @@ class RenderSliverRefresh extends RenderSliverSingleBoxAdapter {
   // visually.
   double layoutExtentOffsetCompensation = 0.0;
 
+  /// Scroll offset at which the content after this header touches the leading edge
+  /// of the viewport. Below zero if a `center` sliver follows further down.
+  double get leadingEdge => _leadingEdge;
+  double _leadingEdge = 0.0;
+
+  /// Whether this header lies before the `center` of the viewport, where slivers
+  /// are laid out away from it. It then extends the scroll range backwards, so
+  /// opening it moves nothing and needs no scroll offset correction.
+  bool get growsBackward => _growsBackward;
+  bool _growsBackward = false;
+
   @override
   double get centerOffsetAdjustment {
     if (refreshStyle == RefreshStyle.Front) {
@@ -211,6 +222,13 @@ class RenderSliverRefresh extends RenderSliverSingleBoxAdapter {
     // The new layout extent this sliver should now have.
     final double layoutExtent =
         (_hasLayoutExtent ? 1.0 : 0.0) * _refreshIndicatorExtent;
+    _growsBackward = constraints.growthDirection == GrowthDirection.reverse;
+    if (_growsBackward) {
+      layoutExtentOffsetCompensation = layoutExtent;
+      _layoutBackward(layoutExtent);
+      return;
+    }
+    _leadingEdge = 0.0;
     // If the new layoutExtent instructive changed, the SliverGeometry's
     // layoutExtent will take that value (on the next performLayout run). Shift
     // the scroll offset first so it doesn't make the scroll position suddenly jump.
@@ -315,9 +333,80 @@ class RenderSliverRefresh extends RenderSliverSingleBoxAdapter {
     }
   }
 
+  void _layoutBackward(double layoutExtent) {
+    final RenderViewportBase viewport = parent as RenderViewportBase;
+    final double anchor = viewport is RenderViewport ? viewport.anchor : 0.0;
+    _leadingEdge = math.min(
+        0.0,
+        constraints.viewportMainAxisExtent * anchor -
+            constraints.precedingScrollExtent);
+    // Free space before the content, including the layout extent.
+    final double gap = _leadingEdge - viewport.offset.pixels;
+    child!.layout(
+      refreshStyle == RefreshStyle.Behind
+          ? constraints.asBoxConstraints(maxExtent: math.max(0.0, gap))
+          : constraints.asBoxConstraints(),
+      parentUsesSize: true,
+    );
+    if (gap <= 0.0 && layoutExtent <= 0.0) {
+      geometry = SliverGeometry.zero;
+      return;
+    }
+    if (refreshStyle == RefreshStyle.Front) {
+      geometry = const SliverGeometry(visible: true, hasVisualOverflow: true);
+      return;
+    }
+    final double boxExtent = _childExtent;
+    final double paintExtent = math.min(
+        math.max(
+            math.max(boxExtent, layoutExtent) - constraints.scrollOffset, 0.0),
+        constraints.remainingPaintExtent);
+    geometry = SliverGeometry(
+      scrollExtent: layoutExtent,
+      // Follow stays attached to the content, the others to the viewport.
+      paintOrigin: refreshStyle == RefreshStyle.Follow
+          ? 0.0
+          : math.max(0.0, gap - boxExtent),
+      paintExtent: paintExtent,
+      maxPaintExtent: math.max(paintExtent, boxExtent),
+      hitTestExtent: paintExtent,
+      hasVisualOverflow: true,
+      layoutExtent: math.min(
+          paintExtent, math.max(layoutExtent - constraints.scrollOffset, 0.0)),
+    );
+  }
+
+  double get _childExtent => constraints.axis == Axis.vertical
+      ? child!.size.height
+      : child!.size.width;
+
+  /// Distance of the child from the paint origin of this sliver, if it
+  /// [growsBackward].
+  double get _backwardChildOffset {
+    if (refreshStyle == RefreshStyle.Front) {
+      // Floats at the leading edge of the viewport, wherever the content is.
+      final Offset origin =
+          (parentData! as SliverPhysicalParentData).paintOffset;
+      final bool startsAtEnd =
+          axisDirectionIsReversed(constraints.axisDirection);
+      return (startsAtEnd
+              ? constraints.viewportMainAxisExtent - _childExtent
+              : 0.0) -
+          (constraints.axis == Axis.vertical ? origin.dy : origin.dx);
+    }
+    // The child touches the content, so what does not fit sticks out away from it.
+    return axisDirectionIsReversed(applyGrowthDirectionToAxisDirection(
+            constraints.axisDirection, constraints.growthDirection))
+        ? geometry!.paintExtent - _childExtent
+        : 0.0;
+  }
+
   @override
   void paint(PaintingContext context, Offset offset) {
     double delta = paintOffsetY ?? 0.0;
+    if (_growsBackward) {
+      delta += _backwardChildOffset;
+    }
     // Automatically shift Front-style indicators (e.g. Android PlatformHeader /
     // MaterialClassicHeader) below NestedScrollView's pinned SliverOverlapInjector
     // so the floating spinner is never trapped behind an outer SliverAppBar/TabBar.
@@ -334,7 +423,42 @@ class RenderSliverRefresh extends RenderSliverSingleBoxAdapter {
   }
 
   @override
-  void applyPaintTransform(RenderObject child, Matrix4 transform) {}
+  void applyPaintTransform(RenderObject child, Matrix4 transform) {
+    if (_growsBackward) {
+      final double delta = _backwardChildOffset;
+      transform.multiply(constraints.axis == Axis.vertical
+          ? Matrix4.translationValues(0.0, delta, 0.0)
+          : Matrix4.translationValues(delta, 0.0, 0.0));
+    }
+  }
+}
+
+/// Wraps the `center` sliver of a viewport that starts with a refresh header.
+///
+/// Only the center can hold the content in place while a [RefreshStyle.Front]
+/// header is pulled.
+class SliverRefreshCenter extends SingleChildRenderObjectWidget {
+  const SliverRefreshCenter({super.key, required Widget sliver})
+      : super(child: sliver);
+
+  @override
+  RenderSliverRefreshCenter createRenderObject(BuildContext context) =>
+      RenderSliverRefreshCenter();
+}
+
+class RenderSliverRefreshCenter extends RenderProxySliver {
+  @override
+  double get centerOffsetAdjustment {
+    final RenderObject? viewport = parent;
+    if (viewport is RenderViewport) {
+      final RenderSliver? header = viewport.firstChild;
+      if (header is RenderSliverRefresh &&
+          header.refreshStyle == RefreshStyle.Front) {
+        return math.max(0.0, header.leadingEdge - viewport.offset.pixels);
+      }
+    }
+    return 0.0;
+  }
 }
 
 /// Render footer sliver widget
@@ -451,7 +575,10 @@ class RenderSliverLoading extends RenderSliverSingleBoxAdapter {
     // while accurately subtracting the dynamic Header expansion to prevent Footer flickering.
     while (sliverP != null && sliverP != this) {
       if (sliverP is RenderSliverRefresh) {
-        totalScrollExtent -= sliverP.geometry?.scrollExtent ?? 0.0;
+        // One before the `center` is not part of the preceding extent.
+        if (!sliverP.growsBackward) {
+          totalScrollExtent -= sliverP.geometry?.scrollExtent ?? 0.0;
+        }
         break;
       }
       sliverP = viewport.childAfter(sliverP);
