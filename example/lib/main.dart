@@ -1,495 +1,492 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
-import 'package:smart_scroll/smart_scroll.dart';
+
+import 'screens/catalog_search_screen.dart';
+import 'screens/chat_bidirectional_screen.dart';
+import 'screens/crypto_market_screen.dart';
+import 'screens/custom_builder_link_screen.dart';
+import 'screens/device_photos_screen.dart';
+import 'screens/ecommerce_store_screen.dart';
+import 'screens/empty_error_recovery_screen.dart';
+import 'screens/horizontal_gallery_screen.dart';
+import 'screens/indicators_gallery_screen.dart';
+import 'screens/mailbox_inbox_screen.dart';
+import 'screens/memory_benchmark_screen.dart';
+import 'screens/nested_tab_profile_screen.dart';
+import 'screens/physics_studio_screen.dart';
+import 'screens/platform_adaptive_screen.dart';
+import 'screens/predictive_feed_screen.dart';
+import 'screens/quick_start_async_screen.dart';
+import 'screens/sliver_hero_screen.dart';
+import 'screens/two_level_screen.dart';
+import 'theme/app_theme.dart';
+import 'theme/glass_widgets.dart';
 
 void main() {
-  runApp(const MyApp());
+  runApp(const SmartScrollDemoApp());
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class SmartScrollDemoApp extends StatefulWidget {
+  const SmartScrollDemoApp({super.key});
+
+  @override
+  State<SmartScrollDemoApp> createState() => _SmartScrollDemoAppState();
+}
+
+class _SmartScrollDemoAppState extends State<SmartScrollDemoApp> {
+  ThemeMode _themeMode = ThemeMode.dark;
+
+  void _toggleTheme() {
+    setState(() {
+      _themeMode =
+          _themeMode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Smart Scroll Demo',
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
-        useMaterial3: true,
-      ),
-      home: const DemoSelector(),
-    );
-  }
-}
-
-// ─── Demo selector ─────────────────────────────────────────────────
-class DemoSelector extends StatelessWidget {
-  const DemoSelector({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Smart Scroll Demos')),
-      body: ListView(
-        children: [
-          ListTile(
-            title: const Text('Classic Header (WaterDrop)'),
-            subtitle: const Text('Original indicator'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const ClassicDemo()),
-            ),
-          ),
-          const Divider(),
-          ListTile(
-            title: const Text('🆕 PlatformHeader Demo'),
-            subtitle: const Text('iOS = Cupertino spinner, Android = Material'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const PlatformHeaderDemo()),
-            ),
-          ),
-          const Divider(),
-          ListTile(
-            title: const Text('🆕 BuilderHeader Demo'),
-            subtitle:
-                const Text('Custom indicator with dragProgress animation'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const BuilderHeaderDemo()),
-            ),
-          ),
-          const Divider(),
-          ListTile(
-            title: const Text('🚀 Slivers Performance Demo'),
-            subtitle: const Text(
-                '100 Image items, true lazy-loading (no shrinkWrap)'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const SliversDemo()),
-            ),
-          ),
-        ],
+      title: 'SmartScroll',
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.lightTheme,
+      darkTheme: AppTheme.darkTheme,
+      themeMode: _themeMode,
+      home: ShowcaseHomeScreen(
+        themeMode: _themeMode,
+        onToggleTheme: _toggleTheme,
       ),
     );
   }
 }
 
-// ─── Classic Demo (original) ───────────────────────────────────────
-class ClassicDemo extends StatefulWidget {
-  const ClassicDemo({super.key});
+enum DemoCategory {
+  all('All'),
+  basics('Basics'),
+  engine('Engine'),
+  apps('Patterns'),
+  layouts('Layouts');
 
-  @override
-  State<ClassicDemo> createState() => _ClassicDemoState();
+  final String label;
+  const DemoCategory(this.label);
 }
 
-class _ClassicDemoState extends State<ClassicDemo> {
-  List<String> items = ["1", "2", "3", "4", "5", "6", "7", "8"];
-  final RefreshController _refreshController =
-      RefreshController(initialRefresh: false);
+class DemoItem {
+  final String title;
+  final String subtitle;
+  final DemoCategory category;
+  final IconData icon;
+  final Widget screen;
 
-  void _onRefresh() async {
-    await Future.delayed(const Duration(milliseconds: 1000));
-    _refreshController.refreshCompleted();
-  }
+  const DemoItem({
+    required this.title,
+    required this.subtitle,
+    required this.category,
+    required this.icon,
+    required this.screen,
+  });
+}
 
-  void _onLoading() async {
-    await Future.delayed(const Duration(milliseconds: 1000));
-    items.add((items.length + 1).toString());
-    if (mounted) setState(() {});
-    _refreshController.loadComplete();
+class ShowcaseHomeScreen extends StatefulWidget {
+  final ThemeMode themeMode;
+  final VoidCallback onToggleTheme;
+
+  const ShowcaseHomeScreen({
+    super.key,
+    required this.themeMode,
+    required this.onToggleTheme,
+  });
+
+  @override
+  State<ShowcaseHomeScreen> createState() => _ShowcaseHomeScreenState();
+}
+
+class _ShowcaseHomeScreenState extends State<ShowcaseHomeScreen> {
+  DemoCategory _selectedCategory = DemoCategory.all;
+
+  static final List<DemoItem> _allDemos = [
+    // Basics
+    const DemoItem(
+      title: 'Quick Start (SmartScroll.async)',
+      subtitle: 'Controller-less async refresh and pagination',
+      category: DemoCategory.basics,
+      icon: Icons.bolt_outlined,
+      screen: QuickStartAsyncScreen(),
+    ),
+    const DemoItem(
+      title: 'Indicator Gallery',
+      subtitle: 'Platform, WaterDrop, Material, Classic, Bezier, Builder',
+      category: DemoCategory.basics,
+      icon: Icons.widgets_outlined,
+      screen: IndicatorsGalleryScreen(),
+    ),
+    const DemoItem(
+      title: 'Custom Builder & Offset Notifier',
+      subtitle: '120Hz dragProgress scrubbing and external offset listener',
+      category: DemoCategory.basics,
+      icon: Icons.tune_outlined,
+      screen: CustomBuilderLinkScreen(),
+    ),
+    const DemoItem(
+      title: 'Platform Adaptive HIG',
+      subtitle: 'iOS Cupertino ticks & haptics vs Android Material 3',
+      category: DemoCategory.basics,
+      icon: Icons.devices_outlined,
+      screen: PlatformAdaptiveScreen(),
+    ),
+
+    // Engine
+    const DemoItem(
+      title: 'O(1) Memory Stress Benchmark',
+      subtitle:
+          '10,000+ virtual items capped at 80 in RAM with FastScrollShield',
+      category: DemoCategory.engine,
+      icon: Icons.memory_outlined,
+      screen: MemoryBenchmarkScreen(),
+    ),
+    const DemoItem(
+      title: 'Bidirectional Chat Timeline',
+      subtitle: 'Dual-sliver center anchor with 0.0px jump on history prepend',
+      category: DemoCategory.engine,
+      icon: Icons.chat_bubble_outline,
+      screen: ChatBidirectionalScreen(),
+    ),
+    const DemoItem(
+      title: 'Predictive Pre-fetch Feed',
+      subtitle: 'Velocity-adaptive background loading before reaching the edge',
+      category: DemoCategory.engine,
+      icon: Icons.fast_forward_outlined,
+      screen: PredictiveFeedScreen(),
+    ),
+    const DemoItem(
+      title: 'Physics Studio',
+      subtitle: 'Live telemetry HUD for RubberBandMath springs and friction',
+      category: DemoCategory.engine,
+      icon: Icons.speed_outlined,
+      screen: PhysicsStudioScreen(),
+    ),
+
+    // Patterns
+    const DemoItem(
+      title: 'Device Photos',
+      subtitle: 'Sharp thumbnails of the real photo library, page by page',
+      category: DemoCategory.apps,
+      icon: Icons.photo_library_outlined,
+      screen: DevicePhotosScreen(),
+    ),
+    const DemoItem(
+      title: 'Storefront & Flash Deals',
+      subtitle: '2-column GridView with pull-to-refresh and pagination',
+      category: DemoCategory.apps,
+      icon: Icons.grid_view_outlined,
+      screen: EcommerceStoreScreen(),
+    ),
+    const DemoItem(
+      title: 'Live Markets Ticker',
+      subtitle: 'High-frequency quote stream with zero-rebuild scrolling',
+      category: DemoCategory.apps,
+      icon: Icons.show_chart,
+      screen: CryptoMarketScreen(),
+    ),
+    const DemoItem(
+      title: 'Mailbox Inbox',
+      subtitle: 'Horizontal Dismissible actions isolated from vertical scroll',
+      category: DemoCategory.apps,
+      icon: Icons.inbox_outlined,
+      screen: MailboxInboxScreen(),
+    ),
+    const DemoItem(
+      title: 'Catalog Search & Filter',
+      subtitle: 'Dynamic filter chips synchronized with pull-to-refresh',
+      category: DemoCategory.apps,
+      icon: Icons.search,
+      screen: CatalogSearchScreen(),
+    ),
+    const DemoItem(
+      title: 'Failure & Empty Recovery',
+      subtitle: 'Simulated 504 timeout, tap-to-retry, and empty state handling',
+      category: DemoCategory.apps,
+      icon: Icons.error_outline,
+      screen: EmptyErrorRecoveryScreen(),
+    ),
+
+    // Layouts
+    const DemoItem(
+      title: 'Nested Multi-Tab Profile',
+      subtitle: 'Pinned TabBar with 3 independent scrollable tabs',
+      category: DemoCategory.layouts,
+      icon: Icons.tab_outlined,
+      screen: NestedTabProfileScreen(),
+    ),
+    const DemoItem(
+      title: 'Sliver Hero Composition',
+      subtitle:
+          'Collapsing SliverAppBar and CustomScrollView without shrinkWrap',
+      category: DemoCategory.layouts,
+      icon: Icons.layers_outlined,
+      screen: SliverHeroScreen(),
+    ),
+    const DemoItem(
+      title: 'Horizontal Axis Gallery',
+      subtitle: 'Axis.horizontal pull-right to refresh and pull-left to load',
+      category: DemoCategory.layouts,
+      icon: Icons.swap_horiz,
+      screen: HorizontalGalleryScreen(),
+    ),
+    const DemoItem(
+      title: 'Second Floor (TwoLevel)',
+      subtitle: 'Deep overscroll gesture revealing a full-screen second floor',
+      category: DemoCategory.layouts,
+      icon: Icons.expand_more,
+      screen: TwoLevelScreen(),
+    ),
+  ];
+
+  List<DemoCategory> get _visibleSections {
+    if (_selectedCategory != DemoCategory.all) {
+      return [_selectedCategory];
+    }
+    return const [
+      DemoCategory.basics,
+      DemoCategory.engine,
+      DemoCategory.apps,
+      DemoCategory.layouts,
+    ];
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Classic Header')),
-      body: SafeArea(
-        child: SmartScroll(
-          enablePullDown: true,
-          enablePullUp: true,
-          header: const WaterDropHeader(),
-          controller: _refreshController,
-          onRefresh: _onRefresh,
-          onLoading: _onLoading,
-          child: ListView.builder(
-            itemBuilder: (c, i) => Card(child: Center(child: Text(items[i]))),
-            itemExtent: 100.0,
-            itemCount: items.length,
-          ),
-        ),
-      ),
-    );
-  }
-}
+    final isDark = widget.themeMode == ThemeMode.dark;
+    final ink = isDark ? AppTheme.darkInk : AppTheme.lightInk;
+    final muted = isDark ? AppTheme.darkInkMuted : AppTheme.lightInkMuted;
+    final hairline = isDark
+        ? Colors.white.withValues(alpha: 0.09)
+        : Colors.black.withValues(alpha: 0.06);
 
-// ─── PlatformHeader Demo ───────────────────────────────────────────
-// Tests the native-adaptive indicator (iOS = Cupertino, Android = Material)
-class PlatformHeaderDemo extends StatefulWidget {
-  const PlatformHeaderDemo({super.key});
-
-  @override
-  State<PlatformHeaderDemo> createState() => _PlatformHeaderDemoState();
-}
-
-class _PlatformHeaderDemoState extends State<PlatformHeaderDemo> {
-  List<String> items = List.generate(15, (i) => 'Item ${i + 1}');
-  final RefreshController _refreshController =
-      RefreshController(initialRefresh: false);
-
-  void _onRefresh() async {
-    await Future.delayed(const Duration(milliseconds: 1500));
-    _refreshController.refreshCompleted();
-  }
-
-  void _onLoading() async {
-    await Future.delayed(const Duration(milliseconds: 1000));
-    final start = items.length;
-    items.addAll(List.generate(5, (i) => 'Item ${start + i + 1}'));
-    if (mounted) setState(() {});
-    _refreshController.loadComplete();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('PlatformHeader Demo'),
-        actions: [
-          Center(
-            child: Padding(
-              padding: const EdgeInsets.only(right: 16),
-              child: Text(
-                Theme.of(context).platform == TargetPlatform.iOS
-                    ? '🍎 iOS Mode'
-                    : '🤖 Android Mode',
-                style: const TextStyle(fontWeight: FontWeight.bold),
-              ),
-            ),
-          ),
-        ],
-      ),
-      body: SafeArea(
-        child: SmartScroll(
-          enablePullDown: true,
-          enablePullUp: true,
-          controller: _refreshController,
-          onRefresh: _onRefresh,
-          onLoading: _onLoading,
-
-          // ★ Native-adaptive header — auto picks Cupertino or Material
-          header: PlatformHeader(),
-
-          // ★ Native-adaptive footer
-          footer: const PlatformFooter(),
-
-          child: ListView.builder(
-            itemBuilder: (c, i) => Card(
-              margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              child: ListTile(
-                leading: CircleAvatar(child: Text('${i + 1}')),
-                title: Text(items[i]),
-                subtitle: const Text('Pull down to see native refresh'),
-              ),
-            ),
-            itemCount: items.length,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-// ─── BuilderHeader Demo ────────────────────────────────────────────
-// Demonstrates the new BuilderHeader API with dragProgress-driven animation
-class BuilderHeaderDemo extends StatefulWidget {
-  const BuilderHeaderDemo({super.key});
-
-  @override
-  State<BuilderHeaderDemo> createState() => _BuilderHeaderDemoState();
-}
-
-class _BuilderHeaderDemoState extends State<BuilderHeaderDemo> {
-  List<String> items = List.generate(15, (i) => 'Item ${i + 1}');
-  final RefreshController _refreshController =
-      RefreshController(initialRefresh: false);
-
-  void _onRefresh() async {
-    await Future.delayed(const Duration(milliseconds: 1500));
-    _refreshController.refreshCompleted();
-  }
-
-  void _onLoading() async {
-    await Future.delayed(const Duration(milliseconds: 1000));
-    final start = items.length;
-    items.addAll(List.generate(5, (i) => 'Item ${start + i + 1}'));
-    if (mounted) setState(() {});
-    _refreshController.loadComplete();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('BuilderHeader Demo')),
-      body: SafeArea(
-        child: SmartScroll(
-          enablePullDown: true,
-          enablePullUp: true,
-          controller: _refreshController,
-          onRefresh: _onRefresh,
-          onLoading: _onLoading,
-
-          // ★ NEW: BuilderHeader with full indicator data
-          header: BuilderHeader(
-            height: 80,
-            triggerDistance: 80,
-            builder: (context, indicator) {
-              return _AnimatedRefreshIndicator(indicator: indicator);
-            },
-          ),
-
-          // ★ NEW: BuilderFooter with full indicator data
-          footer: BuilderFooter(
-            builder: (context, indicator) {
-              if (indicator.isNoMore) {
-                return const SizedBox(
-                  height: 60,
-                  child: Center(
-                    child: Text('No more data',
-                        style: TextStyle(color: Colors.grey)),
-                  ),
-                );
-              }
-              if (indicator.isActive) {
-                return const SizedBox(
-                  height: 60,
-                  child: Center(child: CircularProgressIndicator()),
-                );
-              }
-              return const SizedBox(
-                height: 60,
-                child: Center(
-                  child: Text('Pull to load more',
-                      style: TextStyle(color: Colors.grey)),
+    return GlassBackdrop(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          title: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Flexible(
+                child: Text(
+                  'SmartScroll',
+                  overflow: TextOverflow.ellipsis,
                 ),
-              );
-            },
-          ),
-
-          child: ListView.builder(
-            itemBuilder: (c, i) => Card(
-              margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              child: ListTile(
-                leading: CircleAvatar(child: Text('${i + 1}')),
-                title: Text(items[i]),
-                subtitle: Text('Subtitle for item ${i + 1}'),
               ),
-            ),
-            itemCount: items.length,
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? Colors.white.withValues(alpha: 0.08)
+                      : Colors.black.withValues(alpha: 0.05),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: isDark
+                        ? Colors.white.withValues(alpha: 0.14)
+                        : Colors.white.withValues(alpha: 0.8),
+                    width: 0.8,
+                  ),
+                ),
+                child: Text(
+                  '1.1',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: muted,
+                  ),
+                ),
+              ),
+            ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Custom animated indicator that uses dragProgress to drive visuals.
-/// This is the kind of indicator you'd build with Lottie in production.
-class _AnimatedRefreshIndicator extends StatelessWidget {
-  final RefreshIndicatorData indicator;
-
-  const _AnimatedRefreshIndicator({required this.indicator});
-
-  @override
-  Widget build(BuildContext context) {
-    final progress = indicator.dragProgress;
-    final mode = indicator.mode;
-
-    return SizedBox(
-      height: 80,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          // Animated icon that rotates based on drag progress
-          _buildIcon(mode, progress),
-          const SizedBox(height: 8),
-          // Status text
-          Text(
-            _statusText(mode, progress),
-            style: TextStyle(
-              color: Colors.grey.shade600,
-              fontSize: 12,
-            ),
-          ),
-          // Progress bar showing exact drag position
-          if (mode != RefreshStatus.refreshing &&
-              mode != RefreshStatus.completed)
+          actions: [
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 4),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: LinearProgressIndicator(
-                  value: progress.clamp(0.0, 1.0),
-                  backgroundColor: Colors.grey.shade200,
-                  valueColor: AlwaysStoppedAnimation(
-                    indicator.triggered
-                        ? Colors.green
-                        : Colors.deepPurple.shade300,
+              padding: const EdgeInsets.only(right: 12),
+              child: GestureDetector(
+                onTap: widget.onToggleTheme,
+                child: GlassPanel(
+                  borderRadius: 20,
+                  padding: const EdgeInsets.all(8),
+                  child: Icon(
+                    isDark
+                        ? Icons.light_mode_outlined
+                        : Icons.dark_mode_outlined,
+                    size: 16,
+                    color: ink,
                   ),
                 ),
               ),
             ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildIcon(RefreshStatus? mode, double progress) {
-    if (mode == RefreshStatus.refreshing) {
-      return const SizedBox(
-        width: 24,
-        height: 24,
-        child: CircularProgressIndicator(strokeWidth: 2),
-      );
-    }
-    if (mode == RefreshStatus.completed) {
-      return const Icon(Icons.check_circle, color: Colors.green, size: 24);
-    }
-    if (mode == RefreshStatus.failed) {
-      return const Icon(Icons.error, color: Colors.red, size: 24);
-    }
-
-    // Rotate arrow based on drag progress
-    return Transform.rotate(
-      angle: progress * math.pi, // 0° → 180° as user pulls
-      child: Icon(
-        Icons.arrow_downward,
-        color: indicator.triggered ? Colors.green : Colors.deepPurple,
-        size: 24,
-      ),
-    );
-  }
-
-  String _statusText(RefreshStatus? mode, double progress) {
-    switch (mode) {
-      case RefreshStatus.idle:
-        return 'Pull to refresh (${(progress * 100).toInt()}%)';
-      case RefreshStatus.canRefresh:
-        return 'Release to refresh! ✓';
-      case RefreshStatus.refreshing:
-        return 'Refreshing...';
-      case RefreshStatus.completed:
-        return 'Done! ✓';
-      case RefreshStatus.failed:
-        return 'Failed ✗';
-      default:
-        return '';
-    }
-  }
-}
-
-// ─── Slivers Demo ──────────────────────────────────────────────────
-// Demonstrates high-performance scrolling using the `slivers` property
-// with 100+ image items, ensuring O(1) physics looks up and no shrinkWrap lag.
-class SliversDemo extends StatefulWidget {
-  const SliversDemo({super.key});
-
-  @override
-  State<SliversDemo> createState() => _SliversDemoState();
-}
-
-class _SliversDemoState extends State<SliversDemo> {
-  // Start with 100 items
-  List<int> items = List.generate(100, (i) => i);
-  final RefreshController _refreshController =
-      RefreshController(initialRefresh: false);
-
-  void _onRefresh() async {
-    await Future.delayed(const Duration(milliseconds: 1500));
-    setState(() {
-      items = List.generate(100, (i) => i);
-    });
-    _refreshController.refreshCompleted();
-  }
-
-  void _onLoading() async {
-    await Future.delayed(const Duration(milliseconds: 1000));
-    final start = items.length;
-    setState(() {
-      items.addAll(List.generate(20, (i) => start + i));
-    });
-    _refreshController.loadComplete();
-  }
-
-  @override
-  void dispose() {
-    _refreshController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Slivers Demo (100 Images)')),
-      body: SafeArea(
-        child: SmartScroll(
-          enablePullDown: true,
-          enablePullUp: true,
-          controller: _refreshController,
-          onRefresh: _onRefresh,
-          onLoading: _onLoading,
-          header: const WaterDropHeader(),
-          // Use 'slivers' instead of 'child' for true lazy loading
-          // without needing shrinkWrap: true on inner lists.
-          slivers: [
-            SliverPadding(
-              padding: const EdgeInsets.all(16.0),
-              sliver: SliverList(
-                delegate: SliverChildBuilderDelegate(
-                  (context, index) {
-                    final itemIndex = items[index];
-                    return Card(
-                      margin: const EdgeInsets.only(bottom: 16),
-                      clipBehavior: Clip.antiAlias,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Container(
-                            height: 200,
-                            color: Colors.grey.shade200,
-                            child: Image.network(
-                              'https://picsum.photos/seed/$itemIndex/400/200',
-                              fit: BoxFit.cover,
-                              errorBuilder: (context, error, stackTrace) =>
-                                  const Center(child: Icon(Icons.error)),
-                              loadingBuilder:
-                                  (context, child, loadingProgress) {
-                                if (loadingProgress == null) return child;
-                                return const Center(
-                                    child: CircularProgressIndicator());
-                              },
+          ],
+          bottom: PreferredSize(
+            preferredSize: const Size.fromHeight(54),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+              child: GlassPanel(
+                borderRadius: 24,
+                padding: const EdgeInsets.all(4),
+                child: SizedBox(
+                  height: 36,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    children: DemoCategory.values.map((cat) {
+                      final isSelected = _selectedCategory == cat;
+                      return GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => setState(() => _selectedCategory = cat),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 180),
+                          padding: const EdgeInsets.symmetric(horizontal: 15),
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(20),
+                            color: isSelected
+                                ? (isDark
+                                    ? Colors.white.withValues(alpha: 0.16)
+                                    : Colors.white.withValues(alpha: 0.92))
+                                : Colors.transparent,
+                            border: isSelected
+                                ? Border.all(
+                                    color: isDark
+                                        ? Colors.white.withValues(alpha: 0.22)
+                                        : Colors.white,
+                                    width: 0.8,
+                                  )
+                                : null,
+                          ),
+                          child: Text(
+                            cat.label,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: isSelected
+                                  ? FontWeight.w600
+                                  : FontWeight.w400,
+                              color: isSelected ? ink : muted,
                             ),
                           ),
-                          Padding(
-                            padding: const EdgeInsets.all(16.0),
-                            child: Text(
-                              'Item $itemIndex (True Lazy Loading)',
-                              style: const TextStyle(
-                                  fontSize: 18, fontWeight: FontWeight.bold),
-                            ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        body: SafeArea(
+          top: false,
+          child: ListView.builder(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+          itemCount: _visibleSections.length,
+          itemBuilder: (context, sectionIndex) {
+            final section = _visibleSections[sectionIndex];
+            final items =
+                _allDemos.where((d) => d.category == section).toList();
+
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(left: 6, bottom: 8),
+                    child: Text(
+                      section.label.toUpperCase(),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0.9,
+                        color: muted,
+                      ),
+                    ),
+                  ),
+                  GlassPanel(
+                    borderRadius: 16,
+                    child: Column(
+                      children: [
+                        for (int i = 0; i < items.length; i++) ...[
+                          if (i > 0)
+                            Divider(height: 1, indent: 60, color: hairline),
+                          _GlassDemoRow(
+                            item: items[i],
+                            ink: ink,
+                            muted: muted,
                           ),
                         ],
-                      ),
-                    );
-                  },
-                  childCount: items.length,
-                ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
+            );
+          },
+        ),
+        ),
+      ),
+    );
+  }
+}
+
+class _GlassDemoRow extends StatelessWidget {
+  const _GlassDemoRow({
+    required this.item,
+    required this.ink,
+    required this.muted,
+  });
+
+  final DemoItem item;
+  final Color ink;
+  final Color muted;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => item.screen),
+        );
+      },
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+        child: Row(
+          children: [
+            GlassIconWell(icon: item.icon, size: 38, iconSize: 19),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: -0.2,
+                      color: ink,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    item.subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      color: muted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Icon(
+              Icons.chevron_right,
+              size: 18,
+              color: muted.withValues(alpha: 0.6),
             ),
           ],
         ),
