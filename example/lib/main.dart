@@ -378,50 +378,50 @@ class _ShowcaseHomeScreenState extends State<ShowcaseHomeScreen> {
           top: false,
           child: ListView.builder(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-          itemCount: _visibleSections.length,
-          itemBuilder: (context, sectionIndex) {
-            final section = _visibleSections[sectionIndex];
-            final items =
-                _allDemos.where((d) => d.category == section).toList();
+            itemCount: _visibleSections.length,
+            itemBuilder: (context, sectionIndex) {
+              final section = _visibleSections[sectionIndex];
+              final items =
+                  _allDemos.where((d) => d.category == section).toList();
 
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(left: 6, bottom: 8),
-                    child: Text(
-                      section.label.toUpperCase(),
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 0.9,
-                        color: muted,
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(left: 6, bottom: 8),
+                      child: Text(
+                        section.label.toUpperCase(),
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.9,
+                          color: muted,
+                        ),
                       ),
                     ),
-                  ),
-                  GlassPanel(
-                    borderRadius: 16,
-                    child: Column(
-                      children: [
-                        for (int i = 0; i < items.length; i++) ...[
-                          if (i > 0)
-                            Divider(height: 1, indent: 60, color: hairline),
-                          _GlassDemoRow(
-                            item: items[i],
-                            ink: ink,
-                            muted: muted,
-                          ),
+                    GlassPanel(
+                      borderRadius: 16,
+                      child: Column(
+                        children: [
+                          for (int i = 0; i < items.length; i++) ...[
+                            if (i > 0)
+                              Divider(height: 1, indent: 60, color: hairline),
+                            _GlassDemoRow(
+                              item: items[i],
+                              ink: ink,
+                              muted: muted,
+                            ),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
-                  ),
-                ],
-              ),
-            );
-          },
-        ),
+                  ],
+                ),
+              );
+            },
+          ),
         ),
       ),
     );

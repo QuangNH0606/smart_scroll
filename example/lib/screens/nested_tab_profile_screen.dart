@@ -73,312 +73,315 @@ class _NestedTabProfileScreenState extends State<NestedTabProfileScreen>
       body: SafeArea(
         top: false,
         child: NestedScrollView(
-        headerSliverBuilder:
-            (BuildContext outerContext, bool innerBoxIsScrolled) {
-          return <Widget>[
-            // Wrap combined pinned SliverAppBar + bottom TabBar in SliverOverlapAbsorber
-            // so inner TabBarView scrollables align cleanly right below the TabBar
-            // and never bleed past the header into the status bar.
-            SliverOverlapAbsorber(
-              handle: NestedScrollView.sliverOverlapAbsorberHandleFor(
-                outerContext,
-              ),
-              sliver: SliverAppBar(
-                title: const Text('Developer Profile'),
-                pinned: true,
-                expandedHeight: 274,
-                backgroundColor: headerBg,
-                surfaceTintColor: Colors.transparent,
-                forceMaterialTransparency: false,
-                forceElevated: innerBoxIsScrolled,
-                flexibleSpace: FlexibleSpaceBar(
-                  collapseMode: CollapseMode.pin,
-                  background: ColoredBox(
-                    color: headerBg,
-                    child: SafeArea(
-                      bottom: false,
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 56, 20, 56),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            Container(
-                              width: 70,
-                              height: 70,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: accentColor,
-                                  width: 2.5,
+          headerSliverBuilder:
+              (BuildContext outerContext, bool innerBoxIsScrolled) {
+            return <Widget>[
+              // Wrap combined pinned SliverAppBar + bottom TabBar in SliverOverlapAbsorber
+              // so inner TabBarView scrollables align cleanly right below the TabBar
+              // and never bleed past the header into the status bar.
+              SliverOverlapAbsorber(
+                handle: NestedScrollView.sliverOverlapAbsorberHandleFor(
+                  outerContext,
+                ),
+                sliver: SliverAppBar(
+                  title: const Text('Developer Profile'),
+                  pinned: true,
+                  expandedHeight: 274,
+                  backgroundColor: headerBg,
+                  surfaceTintColor: Colors.transparent,
+                  forceMaterialTransparency: false,
+                  forceElevated: innerBoxIsScrolled,
+                  flexibleSpace: FlexibleSpaceBar(
+                    collapseMode: CollapseMode.pin,
+                    background: ColoredBox(
+                      color: headerBg,
+                      child: SafeArea(
+                        bottom: false,
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 56, 20, 56),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              Container(
+                                width: 70,
+                                height: 70,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: accentColor,
+                                    width: 2.5,
+                                  ),
+                                  color: isDark
+                                      ? const Color(0xFF181C26)
+                                      : const Color(0xFFF1F5F9),
                                 ),
-                                color: isDark
-                                    ? const Color(0xFF181C26)
-                                    : const Color(0xFFF1F5F9),
+                                child: const Center(
+                                  child: Icon(Icons.person, size: 36),
+                                ),
                               ),
-                              child: const Center(
-                                child: Icon(Icons.person, size: 36),
-                              ),
-                            ),
-                            const SizedBox(width: 16),
-                            Expanded(
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Row(
-                                    children: [
-                                      Flexible(
-                                        child: Text(
-                                          'Alex Rivera',
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            fontSize: 18,
-                                            fontWeight: FontWeight.w700,
+                              const SizedBox(width: 16),
+                              Expanded(
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Row(
+                                      children: [
+                                        Flexible(
+                                          child: Text(
+                                            'Alex Rivera',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontSize: 18,
+                                              fontWeight: FontWeight.w700,
+                                            ),
                                           ),
                                         ),
+                                        SizedBox(width: 4),
+                                        Icon(
+                                          Icons.verified,
+                                          size: 16,
+                                          color: Color(0xFF0284C7),
+                                        ),
+                                      ],
+                                    ),
+                                    const Text(
+                                      '@alexrivera · Mobile Systems Architect',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: Colors.grey,
                                       ),
-                                      SizedBox(width: 4),
-                                      Icon(
-                                        Icons.verified,
-                                        size: 16,
-                                        color: Color(0xFF0284C7),
-                                      ),
-                                    ],
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Row(
+                                      children: [
+                                        Flexible(
+                                          child:
+                                              _buildStat('1.4k', 'Following'),
+                                        ),
+                                        const SizedBox(width: 12),
+                                        Flexible(
+                                          child:
+                                              _buildStat('42.8k', 'Followers'),
+                                        ),
+                                        const SizedBox(width: 12),
+                                        Flexible(
+                                          child: _buildStat('128', 'Repos'),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  bottom: PreferredSize(
+                    preferredSize: const Size.fromHeight(49),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: headerBg,
+                        border: Border(bottom: BorderSide(color: borderColor)),
+                      ),
+                      child: TabBar(
+                        controller: _tabController,
+                        indicatorColor: accentColor,
+                        labelColor:
+                            isDark ? Colors.white : const Color(0xFF0F172A),
+                        unselectedLabelColor: Colors.grey,
+                        tabs: const [
+                          Tab(text: 'Publications'),
+                          Tab(text: 'Media'),
+                          Tab(text: 'Bookmarks'),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ];
+          },
+          body: TabBarView(
+            controller: _tabController,
+            children: [
+              // Tab 1: Posts with independent SmartScroll + SliverOverlapInjector
+              Builder(
+                builder: (BuildContext tabContext) {
+                  return SmartScroll(
+                    key: const PageStorageKey<String>('nested_tab_1'),
+                    controller: _tab1Controller,
+                    enablePullDown: true,
+                    enablePullUp: true,
+                    header: PlatformHeader(),
+                    footer: const ClassicFooter(),
+                    onRefresh: _onRefreshTab1,
+                    onLoading: _onLoadTab1,
+                    slivers: [
+                      SliverOverlapInjector(
+                        handle: NestedScrollView.sliverOverlapAbsorberHandleFor(
+                          tabContext,
+                        ),
+                      ),
+                      SliverPadding(
+                        padding: const EdgeInsets.all(16),
+                        sliver: SliverList.separated(
+                          itemCount: _posts.length,
+                          separatorBuilder: (_, __) =>
+                              const SizedBox(height: 8),
+                          itemBuilder: (context, index) {
+                            return Container(
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(
+                                color: cardBg,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: borderColor),
+                              ),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.article_outlined,
+                                    color: isDark
+                                        ? Colors.white70
+                                        : const Color(0xFF0284C7),
                                   ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Text(
+                                      _posts[index],
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
                                   const Text(
-                                    '@alexrivera · Mobile Systems Architect',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
+                                    '12m ago',
                                     style: TextStyle(
                                       fontSize: 12,
                                       color: Colors.grey,
                                     ),
                                   ),
-                                  const SizedBox(height: 8),
-                                  Row(
-                                    children: [
-                                      Flexible(
-                                        child: _buildStat('1.4k', 'Following'),
-                                      ),
-                                      const SizedBox(width: 12),
-                                      Flexible(
-                                        child: _buildStat('42.8k', 'Followers'),
-                                      ),
-                                      const SizedBox(width: 12),
-                                      Flexible(
-                                        child: _buildStat('128', 'Repos'),
-                                      ),
-                                    ],
-                                  ),
                                 ],
                               ),
-                            ),
-                          ],
+                            );
+                          },
                         ),
                       ),
-                    ),
-                  ),
-                ),
-                bottom: PreferredSize(
-                  preferredSize: const Size.fromHeight(49),
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: headerBg,
-                      border: Border(bottom: BorderSide(color: borderColor)),
-                    ),
-                    child: TabBar(
-                      controller: _tabController,
-                      indicatorColor: accentColor,
-                      labelColor:
-                          isDark ? Colors.white : const Color(0xFF0F172A),
-                      unselectedLabelColor: Colors.grey,
-                      tabs: const [
-                        Tab(text: 'Publications'),
-                        Tab(text: 'Media'),
-                        Tab(text: 'Bookmarks'),
-                      ],
-                    ),
-                  ),
-                ),
+                    ],
+                  );
+                },
               ),
-            ),
-          ];
-        },
-        body: TabBarView(
-          controller: _tabController,
-          children: [
-            // Tab 1: Posts with independent SmartScroll + SliverOverlapInjector
-            Builder(
-              builder: (BuildContext tabContext) {
-                return SmartScroll(
-                  key: const PageStorageKey<String>('nested_tab_1'),
-                  controller: _tab1Controller,
-                  enablePullDown: true,
-                  enablePullUp: true,
-                  header: PlatformHeader(),
-                  footer: const ClassicFooter(),
-                  onRefresh: _onRefreshTab1,
-                  onLoading: _onLoadTab1,
-                  slivers: [
-                    SliverOverlapInjector(
-                      handle: NestedScrollView.sliverOverlapAbsorberHandleFor(
-                        tabContext,
+
+              // Tab 2: Media
+              Builder(
+                builder: (BuildContext tabContext) {
+                  return SmartScroll(
+                    key: const PageStorageKey<String>('nested_tab_2'),
+                    controller: _tab2Controller,
+                    enablePullDown: true,
+                    header: PlatformHeader(),
+                    onRefresh: () async {
+                      await Future<void>.delayed(
+                        const Duration(milliseconds: 700),
+                      );
+                      if (mounted) {
+                        _tab2Controller.refreshCompleted();
+                      }
+                    },
+                    slivers: [
+                      SliverOverlapInjector(
+                        handle: NestedScrollView.sliverOverlapAbsorberHandleFor(
+                          tabContext,
+                        ),
                       ),
-                    ),
-                    SliverPadding(
-                      padding: const EdgeInsets.all(16),
-                      sliver: SliverList.separated(
-                        itemCount: _posts.length,
-                        separatorBuilder: (_, __) => const SizedBox(height: 8),
-                        itemBuilder: (context, index) {
-                          return Container(
-                            padding: const EdgeInsets.all(14),
-                            decoration: BoxDecoration(
-                              color: cardBg,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: borderColor),
-                            ),
-                            child: Row(
-                              children: [
-                                Icon(
-                                  Icons.article_outlined,
-                                  color: isDark
-                                      ? Colors.white70
-                                      : const Color(0xFF0284C7),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Text(
-                                    _posts[index],
+                      SliverPadding(
+                        padding: const EdgeInsets.all(16),
+                        sliver: SliverList.builder(
+                          itemCount: _media.length,
+                          itemBuilder: (context, index) {
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: Card(
+                                child: ListTile(
+                                  leading: const Icon(Icons.image_outlined),
+                                  title: Text(
+                                    _media[index],
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w600,
-                                    ),
                                   ),
                                 ),
-                                const SizedBox(width: 8),
-                                const Text(
-                                  '12m ago',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: Colors.grey,
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+
+              // Tab 3: Bookmarks
+              Builder(
+                builder: (BuildContext tabContext) {
+                  return SmartScroll(
+                    key: const PageStorageKey<String>('nested_tab_3'),
+                    controller: _tab3Controller,
+                    enablePullDown: true,
+                    header: PlatformHeader(),
+                    onRefresh: () async {
+                      await Future<void>.delayed(
+                        const Duration(milliseconds: 700),
+                      );
+                      if (mounted) {
+                        _tab3Controller.refreshCompleted();
+                      }
+                    },
+                    slivers: [
+                      SliverOverlapInjector(
+                        handle: NestedScrollView.sliverOverlapAbsorberHandleFor(
+                          tabContext,
+                        ),
+                      ),
+                      SliverPadding(
+                        padding: const EdgeInsets.all(16),
+                        sliver: SliverList.builder(
+                          itemCount: _likes.length,
+                          itemBuilder: (context, index) {
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: Card(
+                                child: ListTile(
+                                  leading: const Icon(
+                                    Icons.favorite_border,
+                                    color: Color(0xFFEF4444),
+                                  ),
+                                  title: Text(
+                                    _likes[index],
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
                                   ),
                                 ),
-                              ],
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                  ],
-                );
-              },
-            ),
-
-            // Tab 2: Media
-            Builder(
-              builder: (BuildContext tabContext) {
-                return SmartScroll(
-                  key: const PageStorageKey<String>('nested_tab_2'),
-                  controller: _tab2Controller,
-                  enablePullDown: true,
-                  header: PlatformHeader(),
-                  onRefresh: () async {
-                    await Future<void>.delayed(
-                      const Duration(milliseconds: 700),
-                    );
-                    if (mounted) {
-                      _tab2Controller.refreshCompleted();
-                    }
-                  },
-                  slivers: [
-                    SliverOverlapInjector(
-                      handle: NestedScrollView.sliverOverlapAbsorberHandleFor(
-                        tabContext,
-                      ),
-                    ),
-                    SliverPadding(
-                      padding: const EdgeInsets.all(16),
-                      sliver: SliverList.builder(
-                        itemCount: _media.length,
-                        itemBuilder: (context, index) {
-                          return Padding(
-                            padding: const EdgeInsets.only(bottom: 8),
-                            child: Card(
-                              child: ListTile(
-                                leading: const Icon(Icons.image_outlined),
-                                title: Text(
-                                  _media[index],
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
                               ),
-                            ),
-                          );
-                        },
+                            );
+                          },
+                        ),
                       ),
-                    ),
-                  ],
-                );
-              },
-            ),
-
-            // Tab 3: Bookmarks
-            Builder(
-              builder: (BuildContext tabContext) {
-                return SmartScroll(
-                  key: const PageStorageKey<String>('nested_tab_3'),
-                  controller: _tab3Controller,
-                  enablePullDown: true,
-                  header: PlatformHeader(),
-                  onRefresh: () async {
-                    await Future<void>.delayed(
-                      const Duration(milliseconds: 700),
-                    );
-                    if (mounted) {
-                      _tab3Controller.refreshCompleted();
-                    }
-                  },
-                  slivers: [
-                    SliverOverlapInjector(
-                      handle: NestedScrollView.sliverOverlapAbsorberHandleFor(
-                        tabContext,
-                      ),
-                    ),
-                    SliverPadding(
-                      padding: const EdgeInsets.all(16),
-                      sliver: SliverList.builder(
-                        itemCount: _likes.length,
-                        itemBuilder: (context, index) {
-                          return Padding(
-                            padding: const EdgeInsets.only(bottom: 8),
-                            child: Card(
-                              child: ListTile(
-                                leading: const Icon(
-                                  Icons.favorite_border,
-                                  color: Color(0xFFEF4444),
-                                ),
-                                title: Text(
-                                  _likes[index],
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                  ],
-                );
-              },
-            ),
-          ],
+                    ],
+                  );
+                },
+              ),
+            ],
+          ),
         ),
-      ),
       ),
     );
   }

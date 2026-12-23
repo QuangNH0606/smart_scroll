@@ -134,38 +134,38 @@ class _ChatBidirectionalScreenState extends State<ChatBidirectionalScreen> {
         body: SafeArea(
           top: false,
           child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 2, 16, 8),
-              child: GlassPanel(
-                borderRadius: 12,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Pull top for older history (0.0px shift)  ·  Pull bottom for newer',
-                        style: TextStyle(fontSize: 13.5, color: muted),
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 2, 16, 8),
+                child: GlassPanel(
+                  borderRadius: 12,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Pull top for older history (0.0px shift)  ·  Pull bottom for newer',
+                          style: TextStyle(fontSize: 13.5, color: muted),
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ),
-            Expanded(
-              child: SmartBidirectionalScroll<ChatMessage>(
-                leadingItems: _olderMessages,
-                trailingItems: _newerMessages,
-                padding: const EdgeInsets.fromLTRB(16, 6, 16, 20),
-                footer: const PlatformFooter(
-                  idleText: 'Pull up to load newer messages',
-                  loadingText: 'Loading newer messages...',
+              Expanded(
+                child: SmartBidirectionalScroll<ChatMessage>(
+                  leadingItems: _olderMessages,
+                  trailingItems: _newerMessages,
+                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 20),
+                  footer: const PlatformFooter(
+                    idleText: 'Pull up to load newer messages',
+                    loadingText: 'Loading newer messages...',
+                  ),
+                  onAsyncLoadOlder: _loadOlderMessages,
+                  onAsyncLoadNewer: _loadNewerMessages,
+                  itemBuilder: (context, msg, _) => _buildChatBubble(msg),
                 ),
-                onAsyncLoadOlder: _loadOlderMessages,
-                onAsyncLoadNewer: _loadNewerMessages,
-                itemBuilder: (context, msg, _) => _buildChatBubble(msg),
-              ),
               ),
             ],
           ),

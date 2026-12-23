@@ -121,157 +121,157 @@ class _CustomBuilderLinkScreenState extends State<CustomBuilderLinkScreen> {
         body: SafeArea(
           top: false,
           child: SmartScroll(
-          controller: _controller,
-          enablePullDown: true,
-          enablePullUp: true,
-          onRefresh: _onRefresh,
-          onLoading: _onLoading,
-          header: BuilderHeader(
-            height: 76,
-            builder: (context, data) {
-              final clamped = data.dragProgress.clamp(0.0, 1.0);
-              final isRefreshing = data.mode == RefreshStatus.refreshing;
-              final isCompleted = data.mode == RefreshStatus.completed;
+            controller: _controller,
+            enablePullDown: true,
+            enablePullUp: true,
+            onRefresh: _onRefresh,
+            onLoading: _onLoading,
+            header: BuilderHeader(
+              height: 76,
+              builder: (context, data) {
+                final clamped = data.dragProgress.clamp(0.0, 1.0);
+                final isRefreshing = data.mode == RefreshStatus.refreshing;
+                final isCompleted = data.mode == RefreshStatus.completed;
 
-              String label = 'Pull down to scrub progress';
-              if (isRefreshing) {
-                label = 'Refreshing stream...';
-              } else if (isCompleted) {
-                label = 'Synced';
-              } else if (data.triggered) {
-                label = 'Release to refresh';
-              }
+                String label = 'Pull down to scrub progress';
+                if (isRefreshing) {
+                  label = 'Refreshing stream...';
+                } else if (isCompleted) {
+                  label = 'Synced';
+                } else if (data.triggered) {
+                  label = 'Release to refresh';
+                }
 
-              return Container(
-                height: 76,
-                alignment: Alignment.center,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    SizedBox(
-                      width: 24,
-                      height: 24,
-                      child: isRefreshing
-                          ? CircularProgressIndicator(
-                              strokeWidth: 2.2,
-                              color: ink,
-                            )
-                          : isCompleted
-                              ? Icon(Icons.check, color: ink, size: 22)
-                              : Transform.rotate(
-                                  angle: clamped * math.pi * 2,
-                                  child: CircularProgressIndicator(
-                                    value: clamped == 0 ? 0.05 : clamped,
-                                    strokeWidth: 2.2,
-                                    backgroundColor:
-                                        ink.withValues(alpha: 0.14),
-                                    color: ink,
+                return Container(
+                  height: 76,
+                  alignment: Alignment.center,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: isRefreshing
+                            ? CircularProgressIndicator(
+                                strokeWidth: 2.2,
+                                color: ink,
+                              )
+                            : isCompleted
+                                ? Icon(Icons.check, color: ink, size: 22)
+                                : Transform.rotate(
+                                    angle: clamped * math.pi * 2,
+                                    child: CircularProgressIndicator(
+                                      value: clamped == 0 ? 0.05 : clamped,
+                                      strokeWidth: 2.2,
+                                      backgroundColor:
+                                          ink.withValues(alpha: 0.14),
+                                      color: ink,
+                                    ),
                                   ),
-                                ),
-                    ),
-                    const SizedBox(width: 12),
-                    Flexible(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              color: ink,
+                      ),
+                      const SizedBox(width: 12),
+                      Flexible(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: ink,
+                              ),
                             ),
-                          ),
-                          Text(
-                            'dragProgress ${(clamped * 100).toStringAsFixed(0)}%  ·  ${data.offset.toStringAsFixed(0)} px',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: 11, color: muted),
-                          ),
-                        ],
+                            Text(
+                              'dragProgress ${(clamped * 100).toStringAsFixed(0)}%  ·  ${data.offset.toStringAsFixed(0)} px',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 11, color: muted),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
-          footer: BuilderFooter(
-            height: 54,
-            builder: (context, data) {
-              if (data.isActive) {
-                return Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    SizedBox(
-                      width: 15,
-                      height: 15,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: ink,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Text(
-                      'Loading more frames...',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                        color: ink,
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 );
-              }
-              return Center(
-                child: Text(
-                  'Pull up to load more via BuilderFooter',
-                  style: TextStyle(fontSize: 12, color: muted),
-                ),
-              );
-            },
-          ),
-          child: ListView.separated(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-            itemCount: _items.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 8),
-            itemBuilder: (context, index) {
-              return GlassPanel(
-                borderRadius: 14,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                child: Row(
-                  children: [
-                    const GlassIconWell(
-                        icon: Icons.waves_outlined, size: 32, iconSize: 16),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        _items[index],
-                        style: TextStyle(
-                          fontSize: 15.5,
-                          fontWeight: FontWeight.w600,
+              },
+            ),
+            footer: BuilderFooter(
+              height: 54,
+              builder: (context, data) {
+                if (data.isActive) {
+                  return Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      SizedBox(
+                        width: 15,
+                        height: 15,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
                           color: ink,
                         ),
                       ),
-                    ),
-                    Text(
-                      '120Hz',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                        color: muted,
+                      const SizedBox(width: 10),
+                      Text(
+                        'Loading more frames...',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: ink,
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-              );
-            },
+                    ],
+                  );
+                }
+                return Center(
+                  child: Text(
+                    'Pull up to load more via BuilderFooter',
+                    style: TextStyle(fontSize: 12, color: muted),
+                  ),
+                );
+              },
+            ),
+            child: ListView.separated(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              itemCount: _items.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 8),
+              itemBuilder: (context, index) {
+                return GlassPanel(
+                  borderRadius: 14,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  child: Row(
+                    children: [
+                      const GlassIconWell(
+                          icon: Icons.waves_outlined, size: 32, iconSize: 16),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          _items[index],
+                          style: TextStyle(
+                            fontSize: 15.5,
+                            fontWeight: FontWeight.w600,
+                            color: ink,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        '120Hz',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                          color: muted,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
           ),
-        ),
         ),
       ),
     );

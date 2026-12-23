@@ -339,227 +339,227 @@ class _IndicatorsGalleryScreenState extends State<IndicatorsGalleryScreen> {
         body: SafeArea(
           top: false,
           child: Column(
-          children: [
-            // Frosted Preset Summary Card
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-              child: GlassPanel(
-                borderRadius: 16,
-                elevated: true,
-                padding: const EdgeInsets.all(14),
-                child: Row(
-                  children: [
-                    GlassIconWell(
-                      icon: _selectedPreset.icon,
-                      size: 42,
-                      iconSize: 20,
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            _selectedPreset.title,
-                            style: TextStyle(
-                              fontSize: 16.5,
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: -0.25,
-                              color: ink,
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            _selectedPreset.description,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 13.5,
-                              color: secondaryText,
-                            ),
-                          ),
-                        ],
+            children: [
+              // Frosted Preset Summary Card
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                child: GlassPanel(
+                  borderRadius: 16,
+                  elevated: true,
+                  padding: const EdgeInsets.all(14),
+                  child: Row(
+                    children: [
+                      GlassIconWell(
+                        icon: _selectedPreset.icon,
+                        size: 42,
+                        iconSize: 20,
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    GestureDetector(
-                      onTap: () => _showPresetBottomSheet(context),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 7,
-                        ),
-                        decoration: BoxDecoration(
-                          color: isDark
-                              ? Colors.white.withValues(alpha: 0.1)
-                              : Colors.black.withValues(alpha: 0.05),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: isDark
-                                ? Colors.white.withValues(alpha: 0.16)
-                                : Colors.white.withValues(alpha: 0.8),
-                            width: 0.8,
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Change',
+                              _selectedPreset.title,
                               style: TextStyle(
-                                fontSize: 13.5,
+                                fontSize: 16.5,
                                 fontWeight: FontWeight.w600,
+                                letterSpacing: -0.25,
                                 color: ink,
                               ),
                             ),
-                            const SizedBox(width: 2),
-                            Icon(
-                              Icons.keyboard_arrow_down_rounded,
-                              size: 16,
-                              color: ink,
+                            const SizedBox(height: 3),
+                            Text(
+                              _selectedPreset.description,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                color: secondaryText,
+                              ),
                             ),
                           ],
                         ),
                       ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-
-            // Monochrome Glass Quick-Switch Capsules
-            SizedBox(
-              height: 44,
-              child: ListView.separated(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
-                scrollDirection: Axis.horizontal,
-                itemCount: IndicatorPreset.values.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 8),
-                itemBuilder: (context, index) {
-                  final preset = IndicatorPreset.values[index];
-                  final isSelected = preset == _selectedPreset;
-
-                  return GestureDetector(
-                    onTap: () => _selectPreset(preset),
-                    child: GlassPanel(
-                      borderRadius: 20,
-                      elevated: isSelected,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 8,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            preset.icon,
-                            size: 16,
-                            color: isSelected ? ink : secondaryText,
+                      const SizedBox(width: 8),
+                      GestureDetector(
+                        onTap: () => _showPresetBottomSheet(context),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 7,
                           ),
-                          const SizedBox(width: 7),
-                          Text(
-                            preset.title,
-                            style: TextStyle(
-                              fontSize: 13.5,
-                              fontWeight: isSelected
-                                  ? FontWeight.w600
-                                  : FontWeight.w400,
-                              color: isSelected ? ink : secondaryText,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-
-            const SizedBox(height: 6),
-
-            // SmartScroll with Clean Content
-            Expanded(
-              child: SmartScroll(
-                controller: _controller,
-                enablePullDown: true,
-                enablePullUp: true,
-                header: _buildSelectedHeader(),
-                footer: const ClassicFooter(),
-                onRefresh: _onRefresh,
-                onLoading: _onLoading,
-                child: ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-                  itemCount: _items.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 8),
-                  itemBuilder: (context, index) {
-                    return GlassPanel(
-                      borderRadius: 14,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 12,
-                      ),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 34,
-                            height: 34,
-                            decoration: BoxDecoration(
+                          decoration: BoxDecoration(
+                            color: isDark
+                                ? Colors.white.withValues(alpha: 0.1)
+                                : Colors.black.withValues(alpha: 0.05),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
                               color: isDark
-                                  ? Colors.white.withValues(alpha: 0.08)
-                                  : Colors.black.withValues(alpha: 0.045),
-                              borderRadius: BorderRadius.circular(9),
+                                  ? Colors.white.withValues(alpha: 0.16)
+                                  : Colors.white.withValues(alpha: 0.8),
+                              width: 0.8,
                             ),
-                            alignment: Alignment.center,
-                            child: Text(
-                              '${index + 1}',
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                'Change',
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: ink,
+                                ),
+                              ),
+                              const SizedBox(width: 2),
+                              Icon(
+                                Icons.keyboard_arrow_down_rounded,
+                                size: 16,
                                 color: ink,
                               ),
-                            ),
+                            ],
                           ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  _items[index],
-                                  style: TextStyle(
-                                    fontSize: 15.5,
-                                    fontWeight: FontWeight.w600,
-                                    color: ink,
-                                  ),
-                                ),
-                                const SizedBox(height: 3),
-                                Text(
-                                  'Rendered via ${_selectedPreset.title}',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    color: secondaryText,
-                                  ),
-                                ),
-                              ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              // Monochrome Glass Quick-Switch Capsules
+              SizedBox(
+                height: 44,
+                child: ListView.separated(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+                  scrollDirection: Axis.horizontal,
+                  itemCount: IndicatorPreset.values.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 8),
+                  itemBuilder: (context, index) {
+                    final preset = IndicatorPreset.values[index];
+                    final isSelected = preset == _selectedPreset;
+
+                    return GestureDetector(
+                      onTap: () => _selectPreset(preset),
+                      child: GlassPanel(
+                        borderRadius: 20,
+                        elevated: isSelected,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 8,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              preset.icon,
+                              size: 16,
+                              color: isSelected ? ink : secondaryText,
                             ),
-                          ),
-                          Text(
-                            'Just now',
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              color: secondaryText,
+                            const SizedBox(width: 7),
+                            Text(
+                              preset.title,
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: isSelected
+                                    ? FontWeight.w600
+                                    : FontWeight.w400,
+                                color: isSelected ? ink : secondaryText,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     );
                   },
                 ),
               ),
-            ),
-          ],
-        ),
+
+              const SizedBox(height: 6),
+
+              // SmartScroll with Clean Content
+              Expanded(
+                child: SmartScroll(
+                  controller: _controller,
+                  enablePullDown: true,
+                  enablePullUp: true,
+                  header: _buildSelectedHeader(),
+                  footer: const ClassicFooter(),
+                  onRefresh: _onRefresh,
+                  onLoading: _onLoading,
+                  child: ListView.separated(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                    itemCount: _items.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 8),
+                    itemBuilder: (context, index) {
+                      return GlassPanel(
+                        borderRadius: 14,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 34,
+                              height: 34,
+                              decoration: BoxDecoration(
+                                color: isDark
+                                    ? Colors.white.withValues(alpha: 0.08)
+                                    : Colors.black.withValues(alpha: 0.045),
+                                borderRadius: BorderRadius.circular(9),
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                '${index + 1}',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: ink,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    _items[index],
+                                    style: TextStyle(
+                                      fontSize: 15.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: ink,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    'Rendered via ${_selectedPreset.title}',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      color: secondaryText,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Text(
+                              'Just now',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: secondaryText,
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

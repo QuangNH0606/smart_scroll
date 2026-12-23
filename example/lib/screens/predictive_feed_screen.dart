@@ -90,115 +90,116 @@ class _PredictiveFeedScreenState extends State<PredictiveFeedScreen> {
       body: SafeArea(
         top: false,
         child: Column(
-        children: [
-          // Banner explaining Predictive Pre-fetching
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            color: _enablePredictive
-                ? const Color(0xFF10B981).withValues(alpha: 0.12)
-                : Colors.grey.withValues(alpha: 0.12),
-            child: Row(
-              children: [
-                Icon(
-                  _enablePredictive ? Icons.bolt : Icons.pause_circle_outline,
-                  color:
-                      _enablePredictive ? const Color(0xFF10B981) : Colors.grey,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        _enablePredictive
-                            ? 'Predictive Pre-fetching is ACTIVE'
-                            : 'Predictive Pre-fetching is OFF',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
-                          color: _enablePredictive
-                              ? const Color(0xFF047857)
-                              : Colors.grey.shade700,
+          children: [
+            // Banner explaining Predictive Pre-fetching
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              color: _enablePredictive
+                  ? const Color(0xFF10B981).withValues(alpha: 0.12)
+                  : Colors.grey.withValues(alpha: 0.12),
+              child: Row(
+                children: [
+                  Icon(
+                    _enablePredictive ? Icons.bolt : Icons.pause_circle_outline,
+                    color: _enablePredictive
+                        ? const Color(0xFF10B981)
+                        : Colors.grey,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _enablePredictive
+                              ? 'Predictive Pre-fetching is ACTIVE'
+                              : 'Predictive Pre-fetching is OFF',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                            color: _enablePredictive
+                                ? const Color(0xFF047857)
+                                : Colors.grey.shade700,
+                          ),
                         ),
-                      ),
-                      Text(
-                        _enablePredictive
-                            ? 'Prefetches the next page silently ${_preloadThreshold.toInt()}px before the bottom — zero waiting!'
-                            : 'Classic mode: triggers load-more only after reaching the very bottom.',
-                        style: const TextStyle(fontSize: 11),
-                      ),
-                    ],
+                        Text(
+                          _enablePredictive
+                              ? 'Prefetches the next page silently ${_preloadThreshold.toInt()}px before the bottom — zero waiting!'
+                              : 'Classic mode: triggers load-more only after reaching the very bottom.',
+                          style: const TextStyle(fontSize: 11),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                Switch(
-                  value: _enablePredictive,
-                  onChanged: (val) {
-                    setState(() => _enablePredictive = val);
-                  },
-                ),
-              ],
+                  Switch(
+                    value: _enablePredictive,
+                    onChanged: (val) {
+                      setState(() => _enablePredictive = val);
+                    },
+                  ),
+                ],
+              ),
             ),
-          ),
 
-          // Stream Metric Counter
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'TOTAL ARTICLES: ${_articles.length}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.grey),
+            // Stream Metric Counter
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'TOTAL ARTICLES: ${_articles.length}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.grey),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                Flexible(
-                  child: Text(
-                    'PREFETCHES: $_prefetchCount',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF10B981)),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      'PREFETCHES: $_prefetchCount',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF10B981)),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
 
-          // Scroll List
-          Expanded(
-            child: RefreshConfiguration(
-              enablePredictiveLoading: _enablePredictive,
-              preloadThreshold: _preloadThreshold,
-              child: SmartScroll(
-                controller: _controller,
-                enablePullDown: true,
-                enablePullUp: true,
-                header: PlatformHeader(),
-                footer: const PlatformFooter(),
-                onRefresh: _onRefresh,
-                onLoading: _handleManualOrAutoLoading,
-                child: ListView.builder(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                  itemCount: _articles.length,
-                  itemBuilder: (context, index) {
-                    final article = _articles[index];
-                    return _buildArticleCard(article, isDark);
-                  },
+            // Scroll List
+            Expanded(
+              child: RefreshConfiguration(
+                enablePredictiveLoading: _enablePredictive,
+                preloadThreshold: _preloadThreshold,
+                child: SmartScroll(
+                  controller: _controller,
+                  enablePullDown: true,
+                  enablePullUp: true,
+                  header: PlatformHeader(),
+                  footer: const PlatformFooter(),
+                  onRefresh: _onRefresh,
+                  onLoading: _handleManualOrAutoLoading,
+                  child: ListView.builder(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                    itemCount: _articles.length,
+                    itemBuilder: (context, index) {
+                      final article = _articles[index];
+                      return _buildArticleCard(article, isDark);
+                    },
+                  ),
                 ),
               ),
             ),
-          ),
-        ],
-      ),
+          ],
+        ),
       ),
     );
   }

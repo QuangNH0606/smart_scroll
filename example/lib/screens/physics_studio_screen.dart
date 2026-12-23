@@ -102,82 +102,82 @@ class _PhysicsStudioScreenState extends State<PhysicsStudioScreen> {
         body: SafeArea(
           top: false,
           child: Column(
-          children: [
-            // Live Telemetry HUD Bar
-            _buildTelemetryHUD(isDark),
+            children: [
+              // Live Telemetry HUD Bar
+              _buildTelemetryHUD(isDark),
 
-            // Scrollable View with dynamically tuned physics
-            Expanded(
-              child: RefreshConfiguration(
-                dragSpeedRatio: _dragSpeedRatio,
-                headerTriggerDistance: _triggerDistance,
-                springDescription: SpringDescription(
-                  mass: 1.0,
-                  stiffness: _stiffness,
-                  damping: _damping,
-                ),
-                child: SmartScroll(
-                  controller: _controller,
-                  scrollController: _scrollController,
-                  enablePullDown: true,
-                  enablePullUp: true,
-                  header: PlatformHeader(),
-                  footer: const PlatformFooter(),
-                  onRefresh: _handleRefresh,
-                  onLoading: _handleLoading,
-                  child: ListView.builder(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                    itemCount: _items.length,
-                    itemBuilder: (context, index) {
-                      return Card(
-                        margin: const EdgeInsets.symmetric(vertical: 4),
-                        child: ListTile(
-                          leading: Container(
-                            width: 38,
-                            height: 38,
-                            decoration: BoxDecoration(
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .surfaceContainerHighest,
-                              borderRadius: BorderRadius.circular(10),
+              // Scrollable View with dynamically tuned physics
+              Expanded(
+                child: RefreshConfiguration(
+                  dragSpeedRatio: _dragSpeedRatio,
+                  headerTriggerDistance: _triggerDistance,
+                  springDescription: SpringDescription(
+                    mass: 1.0,
+                    stiffness: _stiffness,
+                    damping: _damping,
+                  ),
+                  child: SmartScroll(
+                    controller: _controller,
+                    scrollController: _scrollController,
+                    enablePullDown: true,
+                    enablePullUp: true,
+                    header: PlatformHeader(),
+                    footer: const PlatformFooter(),
+                    onRefresh: _handleRefresh,
+                    onLoading: _handleLoading,
+                    child: ListView.builder(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 8),
+                      itemCount: _items.length,
+                      itemBuilder: (context, index) {
+                        return Card(
+                          margin: const EdgeInsets.symmetric(vertical: 4),
+                          child: ListTile(
+                            leading: Container(
+                              width: 38,
+                              height: 38,
+                              decoration: BoxDecoration(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .surfaceContainerHighest,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                '${index + 1}',
+                                style: const TextStyle(
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
                             ),
-                            alignment: Alignment.center,
-                            child: Text(
-                              '${index + 1}',
+                            title: Text(
+                              'Scroll Node #${index + 1}',
                               style: const TextStyle(
-                                fontSize: 14.5,
-                                fontWeight: FontWeight.w600,
+                                  fontSize: 15.5, fontWeight: FontWeight.w600),
+                            ),
+                            subtitle: Text(
+                              'Approx Y: ${(index * 68)} px · In Viewport',
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                color: Theme.of(context).brightness ==
+                                        Brightness.dark
+                                    ? const Color(0xFFA1A1AA)
+                                    : const Color(0xFF64748B),
                               ),
                             ),
                           ),
-                          title: Text(
-                            'Scroll Node #${index + 1}',
-                            style: const TextStyle(
-                                fontSize: 15.5, fontWeight: FontWeight.w600),
-                          ),
-                          subtitle: Text(
-                            'Approx Y: ${(index * 68)} px · In Viewport',
-                            style: TextStyle(
-                              fontSize: 13.5,
-                              color: Theme.of(context).brightness ==
-                                      Brightness.dark
-                                  ? const Color(0xFFA1A1AA)
-                                  : const Color(0xFF64748B),
-                            ),
-                          ),
-                        ),
-                      );
-                    },
+                        );
+                      },
+                    ),
                   ),
                 ),
               ),
-            ),
 
-            // Quick Programmatic Controls Bar
-            _buildActionPanel(isDark),
-          ],
-        ),
+              // Quick Programmatic Controls Bar
+              _buildActionPanel(isDark),
+            ],
+          ),
         ),
       ),
     );

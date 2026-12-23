@@ -212,58 +212,58 @@ class _MemoryBenchmarkScreenState extends State<MemoryBenchmarkScreen> {
           body: SafeArea(
             top: false,
             child: Column(
-            children: [
-              _LiveBenchmarkHud(
-                refreshController: _refreshController,
-                scrollController: _scrollController,
-                windowController: _windowController,
-                shieldEnabled: _shieldEnabled,
-                maxWindowItems: _kMaxWindowItems,
-              ),
-              Expanded(
-                child: NotificationListener<ScrollNotification>(
-                  onNotification: _handleWindowScrollNotification,
-                  child: ListenableBuilder(
-                    listenable: Listenable.merge(
-                        <Listenable>[_windowController, _shieldEnabled]),
-                    builder: (context, _) {
-                      final bool useShield = _shieldEnabled.value;
-                      return RefreshConfiguration(
-                        enablePredictiveLoading: true,
-                        enableVelocityAdaptivePrefetch: true,
-                        preloadThreshold: 900.0,
-                        maxPredictiveThreshold: 4200.0,
-                        child: SmartScroll(
-                          controller: _refreshController,
-                          scrollController: _scrollController,
-                          enablePullDown: true,
-                          enablePullUp: true,
-                          header: PlatformHeader(),
-                          footer: const PlatformFooter(),
-                          onAsyncRefresh: _handleRefresh,
-                          onAsyncLoading: _handleLoadMore,
-                          slivers: WindowedSliverBuilder.buildSlivers<
-                              BenchmarkFeedItem>(
-                            controller: _windowController,
-                            itemExtent: _kCardExtent,
-                            keyOf: (item, _) => item.id,
-                            itemBuilder: (context, item, _, windowIndex) {
-                              return _buildMediaCard(
-                                item: item,
-                                windowIndex: windowIndex,
-                                isDark: isDark,
-                                useShield: useShield,
-                              );
-                            },
+              children: [
+                _LiveBenchmarkHud(
+                  refreshController: _refreshController,
+                  scrollController: _scrollController,
+                  windowController: _windowController,
+                  shieldEnabled: _shieldEnabled,
+                  maxWindowItems: _kMaxWindowItems,
+                ),
+                Expanded(
+                  child: NotificationListener<ScrollNotification>(
+                    onNotification: _handleWindowScrollNotification,
+                    child: ListenableBuilder(
+                      listenable: Listenable.merge(
+                          <Listenable>[_windowController, _shieldEnabled]),
+                      builder: (context, _) {
+                        final bool useShield = _shieldEnabled.value;
+                        return RefreshConfiguration(
+                          enablePredictiveLoading: true,
+                          enableVelocityAdaptivePrefetch: true,
+                          preloadThreshold: 900.0,
+                          maxPredictiveThreshold: 4200.0,
+                          child: SmartScroll(
+                            controller: _refreshController,
+                            scrollController: _scrollController,
+                            enablePullDown: true,
+                            enablePullUp: true,
+                            header: PlatformHeader(),
+                            footer: const PlatformFooter(),
+                            onAsyncRefresh: _handleRefresh,
+                            onAsyncLoading: _handleLoadMore,
+                            slivers: WindowedSliverBuilder.buildSlivers<
+                                BenchmarkFeedItem>(
+                              controller: _windowController,
+                              itemExtent: _kCardExtent,
+                              keyOf: (item, _) => item.id,
+                              itemBuilder: (context, item, _, windowIndex) {
+                                return _buildMediaCard(
+                                  item: item,
+                                  windowIndex: windowIndex,
+                                  isDark: isDark,
+                                  useShield: useShield,
+                                );
+                              },
+                            ),
                           ),
-                        ),
-                      );
-                    },
+                        );
+                      },
+                    ),
                   ),
                 ),
-              ),
-            ],
-          ),
+              ],
+            ),
           ),
         ),
       ),

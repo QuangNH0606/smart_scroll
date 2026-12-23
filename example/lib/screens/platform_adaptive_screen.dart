@@ -97,101 +97,102 @@ class _PlatformAdaptiveScreenState extends State<PlatformAdaptiveScreen> {
         body: SafeArea(
           top: false,
           child: Column(
-          children: [
-            // Info Header
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              color: isApple
-                  ? CupertinoColors.systemGrey6
-                  : Theme.of(context)
-                      .colorScheme
-                      .primaryContainer
-                      .withValues(alpha: 0.3),
-              child: Row(
-                children: [
-                  Icon(
-                    isApple
-                        ? CupertinoIcons.device_phone_portrait
-                        : Icons.smartphone,
-                    size: 20,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
+            children: [
+              // Info Header
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                color: isApple
+                    ? CupertinoColors.systemGrey6
+                    : Theme.of(context)
+                        .colorScheme
+                        .primaryContainer
+                        .withValues(alpha: 0.3),
+                child: Row(
+                  children: [
+                    Icon(
                       isApple
-                          ? 'iOS Cupertino Preview: Winding Ticks Spinner + Multi-tier Haptics'
-                          : 'Android Preview: Material 3 Dynamic Circular Progress Indicator',
-                      style: const TextStyle(
-                          fontSize: 12, fontWeight: FontWeight.w600),
+                          ? CupertinoIcons.device_phone_portrait
+                          : Icons.smartphone,
+                      size: 20,
                     ),
-                  ),
-                  FilterChip(
-                    label: const Text('Simulate Error',
-                        style: TextStyle(fontSize: 11)),
-                    selected: _simulateError,
-                    onSelected: (val) {
-                      setState(() => _simulateError = val);
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        isApple
+                            ? 'iOS Cupertino Preview: Winding Ticks Spinner + Multi-tier Haptics'
+                            : 'Android Preview: Material 3 Dynamic Circular Progress Indicator',
+                        style: const TextStyle(
+                            fontSize: 12, fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                    FilterChip(
+                      label: const Text('Simulate Error',
+                          style: TextStyle(fontSize: 11)),
+                      selected: _simulateError,
+                      onSelected: (val) {
+                        setState(() => _simulateError = val);
+                      },
+                    ),
+                  ],
+                ),
+              ),
+
+              // Main List
+              Expanded(
+                child: SmartScroll(
+                  controller: _controller,
+                  enablePullDown: true,
+                  enablePullUp: true,
+                  header: PlatformHeader(),
+                  footer: PlatformFooter(
+                    onClick: () {
+                      // Retry on tap when failed
+                      _controller.requestLoading();
                     },
                   ),
-                ],
-              ),
-            ),
-
-            // Main List
-            Expanded(
-              child: SmartScroll(
-                controller: _controller,
-                enablePullDown: true,
-                enablePullUp: true,
-                header: PlatformHeader(),
-                footer: PlatformFooter(
-                  onClick: () {
-                    // Retry on tap when failed
-                    _controller.requestLoading();
-                  },
-                ),
-                onRefresh: _onRefresh,
-                onLoading: _onLoading,
-                child: ListView.builder(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  itemCount: _items.length,
-                  itemBuilder: (context, index) {
-                    return Card(
-                      margin: const EdgeInsets.symmetric(vertical: 4),
-                      child: ListTile(
-                        leading: CircleAvatar(
-                          backgroundColor: isApple
-                              ? CupertinoColors.activeBlue
-                                  .withValues(alpha: 0.2)
-                              : Theme.of(context)
-                                  .colorScheme
-                                  .secondaryContainer,
-                          child: Icon(
-                            isApple
-                                ? CupertinoIcons.checkmark_alt
-                                : Icons.check,
-                            color: isApple
+                  onRefresh: _onRefresh,
+                  onLoading: _onLoading,
+                  child: ListView.builder(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    itemCount: _items.length,
+                    itemBuilder: (context, index) {
+                      return Card(
+                        margin: const EdgeInsets.symmetric(vertical: 4),
+                        child: ListTile(
+                          leading: CircleAvatar(
+                            backgroundColor: isApple
                                 ? CupertinoColors.activeBlue
-                                : Theme.of(context).colorScheme.primary,
-                            size: 18,
+                                    .withValues(alpha: 0.2)
+                                : Theme.of(context)
+                                    .colorScheme
+                                    .secondaryContainer,
+                            child: Icon(
+                              isApple
+                                  ? CupertinoIcons.checkmark_alt
+                                  : Icons.check,
+                              color: isApple
+                                  ? CupertinoColors.activeBlue
+                                  : Theme.of(context).colorScheme.primary,
+                              size: 18,
+                            ),
+                          ),
+                          title: Text(_items[index]),
+                          subtitle: Text(
+                            isApple
+                                ? 'Pull down to experience Apple Rubber-band'
+                                : 'Pull down to see Material scale indicator',
+                            style: const TextStyle(fontSize: 12),
                           ),
                         ),
-                        title: Text(_items[index]),
-                        subtitle: Text(
-                          isApple
-                              ? 'Pull down to experience Apple Rubber-band'
-                              : 'Pull down to see Material scale indicator',
-                          style: const TextStyle(fontSize: 12),
-                        ),
-                      ),
-                    );
-                  },
+                      );
+                    },
+                  ),
                 ),
               ),
-            ),
-          ],
-        ),
+            ],
+          ),
         ),
       ),
     );

@@ -26,3 +26,9 @@ linter:
 
 # Additional information about this file can be found at
 # https://dart.dev/guides/language/analysis-options
+
+# Flutter 3.47 deprecated package:flutter/material.dart, but its replacement needs
+# a newer Flutter than this package supports.
+analyzer:
+  errors:
+    deprecated_member_use: ignore

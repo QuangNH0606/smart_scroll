@@ -161,223 +161,231 @@ class _CatalogSearchScreenState extends State<CatalogSearchScreen> {
       body: SafeArea(
         top: false,
         child: Column(
-        children: [
-          // Sticky Search Input Box
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-            child: TextField(
-              decoration: InputDecoration(
-                hintText: 'Search destination, villa, or city...',
-                prefixIcon: const Icon(Icons.search, size: 20),
-                contentPadding:
-                    const EdgeInsets.symmetric(vertical: 0, horizontal: 16),
-                filled: true,
-                fillColor:
-                    isDark ? const Color(0xFF1E1E24) : const Color(0xFFF1F5F9),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide.none,
-                ),
-              ),
-              onChanged: (val) {
-                _searchQuery = val;
-                _applyFilter();
-              },
-            ),
-          ),
-
-          // Horizontal Filter Category Chips
-          SizedBox(
-            height: 38,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              children: ['All', 'Villas', 'Apartments', 'Beachfront', 'Cabins']
-                  .map((cat) {
-                final isSelected = _selectedCategory == cat;
-                return Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: ChoiceChip(
-                    label: Text(cat),
-                    selected: isSelected,
-                    onSelected: (val) {
-                      if (val) {
-                        setState(() {
-                          _selectedCategory = cat;
-                        });
-                        _applyFilter();
-                        _refreshController.requestRefresh();
-                      }
-                    },
+          children: [
+            // Sticky Search Input Box
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              child: TextField(
+                decoration: InputDecoration(
+                  hintText: 'Search destination, villa, or city...',
+                  prefixIcon: const Icon(Icons.search, size: 20),
+                  contentPadding:
+                      const EdgeInsets.symmetric(vertical: 0, horizontal: 16),
+                  filled: true,
+                  fillColor: isDark
+                      ? const Color(0xFF1E1E24)
+                      : const Color(0xFFF1F5F9),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide.none,
                   ),
-                );
-              }).toList(),
-            ),
-          ),
-
-          const SizedBox(height: 8),
-
-          // SmartScroll Property Feed
-          Expanded(
-            child: SmartScroll(
-              controller: _refreshController,
-              enablePullDown: true,
-              enablePullUp: true,
-              header: PlatformHeader(),
-              footer: const ClassicFooter(
-                loadingText: 'Finding more properties...',
+                ),
+                onChanged: (val) {
+                  _searchQuery = val;
+                  _applyFilter();
+                },
               ),
-              onRefresh: _onRefresh,
-              onLoading: _onLoading,
-              child: _filteredList.isEmpty
-                  ? Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Icon(Icons.search_off,
-                              size: 48, color: Colors.grey),
-                          const SizedBox(height: 12),
-                          const Text(
-                            'No properties found',
-                            style: TextStyle(
-                                fontSize: 16, fontWeight: FontWeight.bold),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Try changing filters or search terms',
-                            style:
-                                TextStyle(color: secondaryText, fontSize: 13),
-                          ),
-                        ],
-                      ),
-                    )
-                  : ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-                      itemCount: _filteredList.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 12),
-                      itemBuilder: (context, index) {
-                        final item = _filteredList[index];
+            ),
 
-                        return Container(
-                          decoration: BoxDecoration(
-                            color: cardBg,
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: borderColor),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              // Image Placeholder
-                              Container(
-                                height: 140,
-                                decoration: BoxDecoration(
-                                  color: isDark
-                                      ? const Color(0xFF1E1E24)
-                                      : const Color(0xFFE2E8F0),
-                                  borderRadius: const BorderRadius.vertical(
-                                      top: Radius.circular(15)),
-                                ),
-                                alignment: Alignment.center,
-                                child: Icon(
-                                  item.icon,
-                                  size: 48,
-                                  color: isDark
-                                      ? const Color(0xFF38BDF8)
-                                      : const Color(0xFF0284C7),
-                                ),
-                              ),
-                              Padding(
-                                padding: const EdgeInsets.all(14),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      children: [
-                                        Expanded(
-                                          child: Text(
-                                            item.title,
-                                            style: const TextStyle(
-                                              fontSize: 15,
-                                              fontWeight: FontWeight.w700,
-                                            ),
-                                          ),
-                                        ),
-                                        const Icon(Icons.star,
-                                            size: 14, color: Color(0xFFF59E0B)),
-                                        const SizedBox(width: 4),
-                                        Text(
-                                          '${item.rating}',
-                                          style: const TextStyle(
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w700),
-                                        ),
-                                        Text(
-                                          ' (${item.reviews})',
-                                          style: TextStyle(
-                                              fontSize: 11,
-                                              color: secondaryText),
-                                        ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      item.location,
-                                      style: TextStyle(
-                                          fontSize: 12, color: secondaryText),
-                                    ),
-                                    const SizedBox(height: 8),
-                                    Row(
-                                      children: [
-                                        Text(
-                                          '\$${item.pricePerNight.toInt()}',
-                                          style: const TextStyle(
-                                            fontSize: 16,
-                                            fontWeight: FontWeight.w800,
-                                          ),
-                                        ),
-                                        Text(
-                                          ' / night',
-                                          style: TextStyle(
-                                              fontSize: 12,
-                                              color: secondaryText),
-                                        ),
-                                        const Spacer(),
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(
-                                              horizontal: 8, vertical: 3),
-                                          decoration: BoxDecoration(
-                                            color: isDark
-                                                ? const Color(0xFF0369A1)
-                                                    .withValues(alpha: 0.25)
-                                                : const Color(0xFFE0F2FE),
-                                            borderRadius:
-                                                BorderRadius.circular(6),
-                                          ),
-                                          child: Text(
-                                            item.category,
-                                            style: TextStyle(
-                                              fontSize: 10,
-                                              fontWeight: FontWeight.w700,
-                                              color: isDark
-                                                  ? const Color(0xFF38BDF8)
-                                                  : const Color(0xFF0284C7),
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        );
+            // Horizontal Filter Category Chips
+            SizedBox(
+              height: 38,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                children: [
+                  'All',
+                  'Villas',
+                  'Apartments',
+                  'Beachfront',
+                  'Cabins'
+                ].map((cat) {
+                  final isSelected = _selectedCategory == cat;
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ChoiceChip(
+                      label: Text(cat),
+                      selected: isSelected,
+                      onSelected: (val) {
+                        if (val) {
+                          setState(() {
+                            _selectedCategory = cat;
+                          });
+                          _applyFilter();
+                          _refreshController.requestRefresh();
+                        }
                       },
                     ),
+                  );
+                }).toList(),
+              ),
             ),
-          ),
-        ],
-      ),
+
+            const SizedBox(height: 8),
+
+            // SmartScroll Property Feed
+            Expanded(
+              child: SmartScroll(
+                controller: _refreshController,
+                enablePullDown: true,
+                enablePullUp: true,
+                header: PlatformHeader(),
+                footer: const ClassicFooter(
+                  loadingText: 'Finding more properties...',
+                ),
+                onRefresh: _onRefresh,
+                onLoading: _onLoading,
+                child: _filteredList.isEmpty
+                    ? Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Icon(Icons.search_off,
+                                size: 48, color: Colors.grey),
+                            const SizedBox(height: 12),
+                            const Text(
+                              'No properties found',
+                              style: TextStyle(
+                                  fontSize: 16, fontWeight: FontWeight.bold),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Try changing filters or search terms',
+                              style:
+                                  TextStyle(color: secondaryText, fontSize: 13),
+                            ),
+                          ],
+                        ),
+                      )
+                    : ListView.separated(
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                        itemCount: _filteredList.length,
+                        separatorBuilder: (_, __) => const SizedBox(height: 12),
+                        itemBuilder: (context, index) {
+                          final item = _filteredList[index];
+
+                          return Container(
+                            decoration: BoxDecoration(
+                              color: cardBg,
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(color: borderColor),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                // Image Placeholder
+                                Container(
+                                  height: 140,
+                                  decoration: BoxDecoration(
+                                    color: isDark
+                                        ? const Color(0xFF1E1E24)
+                                        : const Color(0xFFE2E8F0),
+                                    borderRadius: const BorderRadius.vertical(
+                                        top: Radius.circular(15)),
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: Icon(
+                                    item.icon,
+                                    size: 48,
+                                    color: isDark
+                                        ? const Color(0xFF38BDF8)
+                                        : const Color(0xFF0284C7),
+                                  ),
+                                ),
+                                Padding(
+                                  padding: const EdgeInsets.all(14),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          Expanded(
+                                            child: Text(
+                                              item.title,
+                                              style: const TextStyle(
+                                                fontSize: 15,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                          ),
+                                          const Icon(Icons.star,
+                                              size: 14,
+                                              color: Color(0xFFF59E0B)),
+                                          const SizedBox(width: 4),
+                                          Text(
+                                            '${item.rating}',
+                                            style: const TextStyle(
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w700),
+                                          ),
+                                          Text(
+                                            ' (${item.reviews})',
+                                            style: TextStyle(
+                                                fontSize: 11,
+                                                color: secondaryText),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        item.location,
+                                        style: TextStyle(
+                                            fontSize: 12, color: secondaryText),
+                                      ),
+                                      const SizedBox(height: 8),
+                                      Row(
+                                        children: [
+                                          Text(
+                                            '\$${item.pricePerNight.toInt()}',
+                                            style: const TextStyle(
+                                              fontSize: 16,
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                          ),
+                                          Text(
+                                            ' / night',
+                                            style: TextStyle(
+                                                fontSize: 12,
+                                                color: secondaryText),
+                                          ),
+                                          const Spacer(),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                                horizontal: 8, vertical: 3),
+                                            decoration: BoxDecoration(
+                                              color: isDark
+                                                  ? const Color(0xFF0369A1)
+                                                      .withValues(alpha: 0.25)
+                                                  : const Color(0xFFE0F2FE),
+                                              borderRadius:
+                                                  BorderRadius.circular(6),
+                                            ),
+                                            child: Text(
+                                              item.category,
+                                              style: TextStyle(
+                                                fontSize: 10,
+                                                fontWeight: FontWeight.w700,
+                                                color: isDark
+                                                    ? const Color(0xFF38BDF8)
+                                                    : const Color(0xFF0284C7),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

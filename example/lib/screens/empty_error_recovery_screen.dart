@@ -94,155 +94,155 @@ class _EmptyErrorRecoveryScreenState extends State<EmptyErrorRecoveryScreen> {
       body: SafeArea(
         top: false,
         child: Column(
-        children: [
-          // Scenario Controller
-          Container(
-            margin: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: cardBg,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: borderColor),
+          children: [
+            // Scenario Controller
+            Container(
+              margin: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: cardBg,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: borderColor),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'SIMULATION SCENARIO',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.6,
+                      color: isDark ? Colors.grey : const Color(0xFF64748B),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _buildScenarioButton(
+                          'Normal',
+                          ScreenScenario.normal,
+                          Icons.check_circle_outline,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _buildScenarioButton(
+                          'Error 500',
+                          ScreenScenario.networkError,
+                          Icons.error_outline,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _buildScenarioButton(
+                          'Empty',
+                          ScreenScenario.emptyState,
+                          Icons.inbox_outlined,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'SIMULATION SCENARIO',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.6,
-                    color: isDark ? Colors.grey : const Color(0xFF64748B),
+
+            // SmartScroll Body
+            Expanded(
+              child: SmartScroll(
+                controller: _refreshController,
+                enablePullDown: true,
+                enablePullUp: _notifications.isNotEmpty,
+                header: PlatformHeader(),
+                footer: ClassicFooter(
+                  failedText: 'Failed to load older data. Tap to retry.',
+                  onClick: () {
+                    _refreshController.requestLoading();
+                  },
+                ),
+                onRefresh: _onRefresh,
+                onLoading: _onLoading,
+                isEmpty: _notifications.isEmpty,
+                emptyBuilder: (_) => Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 32),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(20),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: isDark
+                              ? const Color(0xFF1E1E24)
+                              : const Color(0xFFF1F5F9),
+                        ),
+                        child: const Icon(
+                          Icons.notifications_none,
+                          size: 48,
+                          color: Colors.grey,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      const Text(
+                        'All Caught Up',
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      const Text(
+                        'No new notifications at this time.\nPull down anytime to check for updates.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 13, color: Colors.grey),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _buildScenarioButton(
-                        'Normal',
-                        ScreenScenario.normal,
-                        Icons.check_circle_outline,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _buildScenarioButton(
-                        'Error 500',
-                        ScreenScenario.networkError,
-                        Icons.error_outline,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _buildScenarioButton(
-                        'Empty',
-                        ScreenScenario.emptyState,
-                        Icons.inbox_outlined,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-
-          // SmartScroll Body
-          Expanded(
-            child: SmartScroll(
-              controller: _refreshController,
-              enablePullDown: true,
-              enablePullUp: _notifications.isNotEmpty,
-              header: PlatformHeader(),
-              footer: ClassicFooter(
-                failedText: 'Failed to load older data. Tap to retry.',
-                onClick: () {
-                  _refreshController.requestLoading();
-                },
-              ),
-              onRefresh: _onRefresh,
-              onLoading: _onLoading,
-              isEmpty: _notifications.isEmpty,
-              emptyBuilder: (_) => Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 32),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(20),
+                child: ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                  itemCount: _notifications.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                  itemBuilder: (context, index) {
+                    return Container(
+                      padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: isDark
-                            ? const Color(0xFF1E1E24)
-                            : const Color(0xFFF1F5F9),
+                        color: cardBg,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: borderColor),
                       ),
-                      child: const Icon(
-                        Icons.notifications_none,
-                        size: 48,
-                        color: Colors.grey,
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 36,
+                            height: 36,
+                            decoration: BoxDecoration(
+                              color: isDark
+                                  ? const Color(0xFF1E1E24)
+                                  : const Color(0xFFF1F5F9),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: const Icon(Icons.notifications_outlined,
+                                size: 18),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              _notifications[index],
+                              style: const TextStyle(
+                                  fontSize: 13, fontWeight: FontWeight.w500),
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
-                    const SizedBox(height: 16),
-                    const Text(
-                      'All Caught Up',
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    const Text(
-                      'No new notifications at this time.\nPull down anytime to check for updates.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 13, color: Colors.grey),
-                    ),
-                  ],
+                    );
+                  },
                 ),
               ),
-              child: ListView.separated(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-                itemCount: _notifications.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 8),
-                itemBuilder: (context, index) {
-                  return Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: cardBg,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: borderColor),
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 36,
-                          height: 36,
-                          decoration: BoxDecoration(
-                            color: isDark
-                                ? const Color(0xFF1E1E24)
-                                : const Color(0xFFF1F5F9),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: const Icon(Icons.notifications_outlined,
-                              size: 18),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            _notifications[index],
-                            style: const TextStyle(
-                                fontSize: 13, fontWeight: FontWeight.w500),
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              ),
             ),
-          ),
-        ],
-      ),
+          ],
+        ),
       ),
     );
   }
