@@ -1,58 +1,26 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
-/// Implementation of localized strings for the [ClassicHeader],[ClassicFooter],[TwoLevelHeader]
-///
-///
-/// Supported languages:now only add Chinese and English
-/// If you need to add other languages,please give me a pr
+/// Implementation of localized strings for classic and two-level indicators.
 ///
 /// ## Sample code
 ///
 /// To include the localizations provided by this class in a [MaterialApp],
-/// add [RefreshLocalizations.delegates] to
+/// add [RefreshLocalizations.delegate] to
 /// [MaterialApp.localizationsDelegates], and specify the locales your
 /// app supports with [MaterialApp.supportedLocales]:
 ///
 /// ```dart
-/// new MaterialApp(
-///   localizationsDelegates: RefreshLocalizations.delegates,
-///   supportedLocales: [
-///     const Locale('en'), // American English
-///     const Locale('zh'), // Israeli Hebrew
-///     // ...
+/// MaterialApp(
+///   localizationsDelegates: const [
+///     RefreshLocalizations.delegate,
 ///   ],
-///   // ...
+///   supportedLocales: const [
+///     Locale('en'),
+///     Locale('zh'),
+///     Locale('vi'),
+///   ],
 /// )
-///
-/// If you don't have the language you need here and you want to add it, you can give me a pr.
-///
-/// Steps:
-/// 1. custom a class XXRefreshString implements  RefreshString ,and then translate them
-/// 2. add it into values
-/// ```dart
-///   Map&lt;String, RefreshString&gt; values = {
-///    'en': EnRefreshString(),
-///    'zh': ChRefreshString(),
-///    'fr': FrRefreshString(),
-///    'ru': RuRefreshString(),
-///    'uk': UkRefreshString(),
-///    'xx':XXRefreshString(), // xx indicate your country code
-///  };
-/// 3. update delegate a method "isSupported"
-/// ```dart
-///   @override
-//  bool isSupported(Locale locale) {
-//    return ['en', 'zh', 'fr', 'ru', 'uk','xx'].contains(locale.languageCode);
-//  }
-/// ```
-///
-/// see #175 to find more details
-///
-///
-/// ```
-///
-///
 /// ```
 class RefreshLocalizations {
   RefreshLocalizations(this.locale);

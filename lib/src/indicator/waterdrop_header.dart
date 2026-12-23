@@ -86,51 +86,79 @@ class _WaterDropHeaderState extends RefreshIndicatorState<WaterDropHeader>
     Widget? child;
     if (mode == RefreshStatus.refreshing) {
       child = widget.refresh ??
-          SizedBox(
-            width: 25.0,
-            height: 25.0,
-            child: defaultTargetPlatform == TargetPlatform.iOS
-                ? const CupertinoActivityIndicator()
-                : const CircularProgressIndicator(strokeWidth: 2.0),
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: widget.waterDropColor.withValues(alpha: 0.12),
+              shape: BoxShape.circle,
+            ),
+            child: SizedBox(
+              width: 22.0,
+              height: 22.0,
+              child: defaultTargetPlatform == TargetPlatform.iOS
+                  ? const CupertinoActivityIndicator(radius: 11)
+                  : const CircularProgressIndicator(strokeWidth: 2.2),
+            ),
           );
     } else if (mode == RefreshStatus.completed) {
       child = widget.complete ??
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: <Widget>[
-              const Icon(
-                Icons.done,
-                color: Colors.grey,
-              ),
-              Container(
-                width: 15.0,
-              ),
-              Text(
-                (RefreshLocalizations.of(context)?.currentLocalization ??
-                        EnRefreshString())
-                    .refreshCompleteText!,
-                style: const TextStyle(color: Colors.grey),
-              )
-            ],
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            decoration: BoxDecoration(
+              color: Colors.green.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                const Icon(
+                  Icons.check_circle,
+                  color: Colors.green,
+                  size: 16,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  (RefreshLocalizations.of(context)?.currentLocalization ??
+                          EnRefreshString())
+                      .refreshCompleteText!,
+                  style: const TextStyle(
+                    color: Colors.green,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                )
+              ],
+            ),
           );
     } else if (mode == RefreshStatus.failed) {
       child = widget.failed ??
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: <Widget>[
-              const Icon(
-                Icons.close,
-                color: Colors.grey,
-              ),
-              Container(
-                width: 15.0,
-              ),
-              Text(
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            decoration: BoxDecoration(
+              color: Colors.red.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                const Icon(
+                  Icons.error,
+                  color: Colors.red,
+                  size: 16,
+                ),
+                const SizedBox(width: 8),
+                Text(
                   (RefreshLocalizations.of(context)?.currentLocalization ??
                           EnRefreshString())
                       .refreshFailedText!,
-                  style: const TextStyle(color: Colors.grey))
-            ],
+                  style: const TextStyle(
+                    color: Colors.red,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                )
+              ],
+            ),
           );
     } else if (mode == RefreshStatus.idle || mode == RefreshStatus.canRefresh) {
       return FadeTransition(
@@ -197,6 +225,7 @@ class _QqPainter extends CustomPainter {
 
   double get value => listener!.value;
   final Paint painter = Paint();
+  final Path _path = Path();
 
   _QqPainter({this.color, this.listener}) : super(repaint: listener);
 
@@ -213,20 +242,20 @@ class _QqPainter extends CustomPainter {
 
     painter.color = color!;
     canvas.drawCircle(Offset(middleW, originH), circleSize, painter);
-    final Path path = Path();
-    path.moveTo(middleW - circleSize, originH);
+    _path.reset();
+    _path.moveTo(middleW - circleSize, originH);
 
-    path.cubicTo(
+    _path.cubicTo(
         middleW - circleSize,
         originH,
         middleW - circleSize + value * scaleRatio,
         originH + offset / 5,
         middleW - circleSize + value * scaleRatio * 2,
         originH + offset);
-    path.lineTo(
+    _path.lineTo(
         middleW + circleSize - value * scaleRatio * 2, originH + offset);
     //draw right
-    path.cubicTo(
+    _path.cubicTo(
         middleW + circleSize - value * scaleRatio * 2,
         originH + offset,
         middleW + circleSize - value * scaleRatio,
@@ -234,22 +263,22 @@ class _QqPainter extends CustomPainter {
         middleW + circleSize,
         originH);
     //draw upper circle
-    path.moveTo(middleW - circleSize, originH);
-    path.arcToPoint(Offset(middleW + circleSize, originH),
+    _path.moveTo(middleW - circleSize, originH);
+    _path.arcToPoint(Offset(middleW + circleSize, originH),
         radius: const Radius.circular(circleSize));
 
-    //draw lowwer circle
-    path.moveTo(
+    //draw lower circle
+    _path.moveTo(
         middleW + circleSize - value * scaleRatio * 2, originH + offset);
-    path.arcToPoint(
+    _path.arcToPoint(
         Offset(middleW - circleSize + value * scaleRatio * 2, originH + offset),
         radius: Radius.circular(value * scaleRatio));
-    path.close();
-    canvas.drawPath(path, painter);
+    _path.close();
+    canvas.drawPath(_path, painter);
   }
 
   @override
-  bool shouldRepaint(CustomPainter oldDelegate) {
-    return oldDelegate != this;
+  bool shouldRepaint(_QqPainter oldDelegate) {
+    return color != oldDelegate.color;
   }
 }

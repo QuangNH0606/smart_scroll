@@ -157,18 +157,18 @@ class BuilderHeader extends RefreshIndicator {
 }
 
 class _BuilderHeaderState extends RefreshIndicatorState<BuilderHeader> {
-  double _currentOffset = 0.0;
+  final ValueNotifier<double> _offsetNotifier = ValueNotifier<double>(0.0);
 
   RefreshIndicatorData get _indicatorData => RefreshIndicatorData(
         mode: mode,
-        offset: _currentOffset,
+        offset: _offsetNotifier.value,
         triggerDistance: widget.triggerDistance,
         indicatorHeight: widget.height,
       );
 
   @override
   void onOffsetChange(double offset) {
-    _currentOffset = offset;
+    _offsetNotifier.value = offset;
     super.onOffsetChange(offset);
   }
 
@@ -198,6 +198,7 @@ class _BuilderHeaderState extends RefreshIndicatorState<BuilderHeader> {
 
   @override
   void resetValue() {
+    _offsetNotifier.value = 0.0;
     if (widget.onResetValue != null) {
       widget.onResetValue!();
     }
@@ -205,8 +206,17 @@ class _BuilderHeaderState extends RefreshIndicatorState<BuilderHeader> {
   }
 
   @override
+  void dispose() {
+    _offsetNotifier.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget buildContent(BuildContext context, RefreshStatus? mode) {
-    return widget.builder(context, _indicatorData);
+    return ValueListenableBuilder<double>(
+      valueListenable: _offsetNotifier,
+      builder: (context, _, __) => widget.builder(context, _indicatorData),
+    );
   }
 }
 
@@ -255,17 +265,17 @@ class BuilderFooter extends LoadIndicator {
 }
 
 class _BuilderFooterState extends LoadIndicatorState<BuilderFooter> {
-  double _currentOffset = 0.0;
+  final ValueNotifier<double> _offsetNotifier = ValueNotifier<double>(0.0);
 
   LoadIndicatorData get _indicatorData => LoadIndicatorData(
         mode: mode,
-        offset: _currentOffset,
+        offset: _offsetNotifier.value,
         indicatorHeight: widget.height,
       );
 
   @override
   void onOffsetChange(double offset) {
-    _currentOffset = offset;
+    _offsetNotifier.value = offset;
     super.onOffsetChange(offset);
   }
 
@@ -294,7 +304,22 @@ class _BuilderFooterState extends LoadIndicatorState<BuilderFooter> {
   }
 
   @override
+  void resetValue() {
+    _offsetNotifier.value = 0.0;
+    super.resetValue();
+  }
+
+  @override
+  void dispose() {
+    _offsetNotifier.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget buildContent(BuildContext context, LoadStatus? mode) {
-    return widget.builder(context, _indicatorData);
+    return ValueListenableBuilder<double>(
+      valueListenable: _offsetNotifier,
+      builder: (context, _, __) => widget.builder(context, _indicatorData),
+    );
   }
 }

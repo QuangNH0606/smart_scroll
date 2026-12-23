@@ -4,23 +4,17 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart'
     hide RefreshIndicator, RefreshIndicatorState;
+import 'package:flutter/services.dart';
 import '../internals/indicator_wrap.dart';
 import '../smart_refresher.dart';
 
 /// A platform-adaptive refresh indicator that automatically picks:
-/// - **iOS/macOS**: Native Cupertino-style spinner (like CupertinoSliverRefreshControl)
-/// - **Android/others**: Material-style circular progress indicator
+/// - **iOS/macOS**: Native Cupertino-style spinner with winding ticks and multi-tier haptics.
+/// - **Android/others**: Material-style circular progress indicator with scale transitions.
 ///
-/// Usage:
-/// ```dart
-/// SmartScroll(
-///   header: const PlatformHeader(),
-///   // ...
-/// )
-/// ```
-///
-/// This gives users a truly native refresh experience on each platform
-/// without any configuration needed.
+/// Implements a **Zero-Rebuild** pipeline during touch drag: progress updates
+/// pass directly to the inner renderer without triggering parent widget rebuilds,
+/// ensuring silky smooth 120Hz ProMotion performance.
 class PlatformHeader extends RefreshIndicator {
   PlatformHeader({
     super.key,
@@ -36,13 +30,13 @@ class PlatformHeader extends RefreshIndicator {
         );
 
   /// The primary color of the indicator.
-  /// Defaults to theme primary on Android, grey on iOS.
+  /// Defaults to theme primary on Android, secondary label on iOS.
   final Color? color;
 
-  /// Background color (only applies to Material style on Android)
+  /// Background color (only applies to Material style on Android).
   final Color? backgroundColor;
 
-  /// Distance from top when refreshing (Android only)
+  /// Distance from top when refreshing (Android only).
   final double distance;
 
   @override
@@ -62,17 +56,34 @@ class _PlatformHeaderState extends RefreshIndicatorState<PlatformHeader>
   late AnimationController _materialValueAni;
   Animation<Offset>? _materialPositionFactor;
   Animation<Color?>? _materialValueColor;
-  ScrollPosition? _scrollPosition;
 
-  // ─── Cupertino (iOS) state ───
-  double _cupertinoOpacity = 0.0;
-  double _cupertinoTickProgress = 0.0;
+  // ─── Cupertino (iOS) Zero-Rebuild state ───
+  final ValueNotifier<double> _cupertinoProgress = ValueNotifier<double>(0.0);
 
-  bool get _isApple => _isApplePlatform();
+  /// Raw overscroll distance, used to keep the spinner centred inside the
+  /// revealed gap while it is smaller than the header (no top-edge clipping).
+  final ValueNotifier<double> _cupertinoOffset = ValueNotifier<double>(0.0);
+  int _lastHapticNotch = 0;
+
+  /// Drives the graceful fade + scale-out of the spinner on completion
+  /// (instead of an abrupt cut right before the header collapses).
+  late AnimationController _cupertinoExit;
+
+  bool get _isApple => _isAppleCached;
+
+  /// Resolved once so controllers created in initState are always the ones
+  /// disposed, even if the target platform is overridden at runtime.
+  late final bool _isAppleCached = _isApplePlatform();
 
   @override
   void initState() {
     super.initState();
+
+    _cupertinoExit = AnimationController(
+      vsync: this,
+      value: 1.0,
+      duration: const Duration(milliseconds: 220),
+    );
 
     if (!_isApple) {
       _initMaterialControllers();
@@ -87,11 +98,8 @@ class _PlatformHeaderState extends RefreshIndicatorState<PlatformHeader>
       upperBound: 1.0,
       duration: const Duration(milliseconds: 500),
     );
-    _materialValueAni.addListener(() {
-      if (mounted && _scrollPosition != null && _scrollPosition!.pixels <= 0) {
-        setState(() {});
-      }
-    });
+    // True Zero-Rebuild on Android: progress is bound directly via AnimatedBuilder
+    // in _buildMaterialContent instead of calling setState() at 120Hz.
 
     _materialPositionController = AnimationController(
       vsync: this,
@@ -115,7 +123,6 @@ class _PlatformHeaderState extends RefreshIndicatorState<PlatformHeader>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _scrollPosition = Scrollable.of(context).position;
 
     if (!_isApple) {
       final ThemeData theme = Theme.of(context);
@@ -131,13 +138,7 @@ class _PlatformHeaderState extends RefreshIndicatorState<PlatformHeader>
     }
   }
 
-  @override
-  void didUpdateWidget(covariant PlatformHeader oldWidget) {
-    _scrollPosition = Scrollable.of(context).position;
-    super.didUpdateWidget(oldWidget);
-  }
-
-  // ─── Offset change ──────────────────────────────────
+  // ─── Offset change (Zero-Rebuild on iOS) ────────────
   @override
   void onOffsetChange(double offset) {
     if (_isApple) {
@@ -152,19 +153,20 @@ class _PlatformHeaderState extends RefreshIndicatorState<PlatformHeader>
       final double triggerDistance =
           configuration?.headerTriggerDistance ?? 80.0;
       final double progress = (offset / triggerDistance).clamp(0.0, 1.0);
+      _cupertinoProgress.value = progress;
+      _cupertinoOffset.value = offset;
 
-      // Only rebuild when visual change is perceptible (>1% progress change).
-      // Reduces rebuilds from ~120/sec to ~20/sec on 120Hz devices during drag
-      // with no visible quality loss.
-      if (progress == 0.0 ||
-          progress == 1.0 ||
-          (progress - _cupertinoOpacity).abs() > 0.01) {
-        setState(() {
-          _cupertinoOpacity = progress;
-          // Tick marks appear gradually — simulate the native "winding" effect
-          _cupertinoTickProgress = progress;
-        });
+      // Multi-tier haptic feedback: subtle mechanical tick at each 1/8th rotation,
+      // only while pulling FURTHER (never while easing back), so the user feels a
+      // clean ratchet instead of a buzz when their finger wobbles.
+      final int notch = (progress * 8).floor();
+      if (configuration?.enableRefreshVibrate == true &&
+          notch > _lastHapticNotch &&
+          notch > 0 &&
+          progress < 1.0) {
+        HapticFeedback.selectionClick();
       }
+      _lastHapticNotch = notch;
     }
   }
 
@@ -172,8 +174,9 @@ class _PlatformHeaderState extends RefreshIndicatorState<PlatformHeader>
     if (!floating) {
       final double triggerDistance =
           configuration?.headerTriggerDistance ?? 80.0;
-      _materialValueAni.value = offset / triggerDistance;
-      _materialPositionController.value = offset / triggerDistance;
+      final double progress = (offset / triggerDistance).clamp(0.0, 1.0);
+      _materialValueAni.value = progress;
+      _materialPositionController.value = progress;
     }
   }
 
@@ -183,9 +186,7 @@ class _PlatformHeaderState extends RefreshIndicatorState<PlatformHeader>
     if (_isApple) {
       if (mode == RefreshStatus.refreshing ||
           mode == RefreshStatus.canRefresh) {
-        setState(() {
-          _cupertinoOpacity = 1.0;
-        });
+        _cupertinoProgress.value = 1.0;
       }
     } else {
       if (mode == RefreshStatus.refreshing) {
@@ -200,29 +201,36 @@ class _PlatformHeaderState extends RefreshIndicatorState<PlatformHeader>
   @override
   Future<void> readyToRefresh() {
     if (_isApple) {
-      // iOS: instant — no animation needed, just start spinning
       return Future.value();
     }
-    return _materialPositionController
-        .animateTo(widget.distance / widget.height);
+    return _materialPositionController.animateTo(
+      widget.distance / widget.height,
+      duration: const Duration(milliseconds: 260),
+      curve: Curves.easeOutCubic,
+    );
   }
 
   // ─── End refresh ────────────────────────────────────
   @override
   Future<void> endRefresh() {
     if (_isApple) {
-      // iOS: fade out naturally
-      return Future.value();
+      return _cupertinoExit.animateTo(0.0, curve: Curves.easeOutCubic);
     }
-    return _materialScaleFactor.animateTo(0.0);
+    return _materialScaleFactor.animateTo(
+      0.0,
+      duration: const Duration(milliseconds: 200),
+      curve: Curves.easeInCubic,
+    );
   }
 
   // ─── Reset ──────────────────────────────────────────
   @override
   void resetValue() {
     if (_isApple) {
-      _cupertinoOpacity = 0.0;
-      _cupertinoTickProgress = 0.0;
+      _cupertinoProgress.value = 0.0;
+      _cupertinoOffset.value = 0.0;
+      _lastHapticNotch = 0;
+      _cupertinoExit.value = 1.0;
     } else {
       _materialScaleFactor.value = 1.0;
       _materialPositionController.value = 0.0;
@@ -240,10 +248,7 @@ class _PlatformHeaderState extends RefreshIndicatorState<PlatformHeader>
     return _buildMaterialContent(context);
   }
 
-  // ─── iOS: Cupertino-style spinner ───────────────────
-  // Matches native CupertinoSliverRefreshControl:
-  // - During drag: partially revealed spinner (opacity + partial ticks)
-  // - During refresh: fully spinning
+  // ─── iOS: Cupertino-style spinner with Zero-Rebuild dragging ───
   Widget _buildCupertinoContent(RefreshStatus? mode) {
     final bool isRefreshing = mode == RefreshStatus.refreshing ||
         mode == RefreshStatus.completed ||
@@ -252,20 +257,49 @@ class _PlatformHeaderState extends RefreshIndicatorState<PlatformHeader>
     return SizedBox(
       height: widget.height,
       child: Center(
-        child: Opacity(
-          opacity: _cupertinoOpacity.clamp(0.0, 1.0),
-          child: isRefreshing
-              ? const CupertinoActivityIndicator(radius: 14)
-              : CupertinoActivityIndicator.partiallyRevealed(
-                  radius: 14,
-                  progress: _cupertinoTickProgress,
+        child: isRefreshing
+            ? FadeTransition(
+                opacity: _cupertinoExit,
+                child: ScaleTransition(
+                  scale: _cupertinoExit.drive(
+                    Tween<double>(begin: 0.6, end: 1.0),
+                  ),
+                  child: const CupertinoActivityIndicator(radius: 14),
                 ),
-        ),
+              )
+            : ValueListenableBuilder<double>(
+                valueListenable: _cupertinoOffset,
+                builder: (context, offset, child) {
+                  // The header box bottom tracks the content edge, so while the
+                  // revealed gap is shorter than the header its centre sits above
+                  // the visible area. Shift down so the spinner stays centred in
+                  // the gap that is actually on screen.
+                  final double shift = offset < widget.height
+                      ? (widget.height - offset) / 2.0
+                      : 0.0;
+                  return Transform.translate(
+                    offset: Offset(0.0, shift),
+                    child: child,
+                  );
+                },
+                child: ValueListenableBuilder<double>(
+                  valueListenable: _cupertinoProgress,
+                  builder: (context, progress, _) {
+                    return Opacity(
+                      opacity: progress.clamp(0.0, 1.0),
+                      child: CupertinoActivityIndicator.partiallyRevealed(
+                        radius: 14,
+                        progress: progress,
+                      ),
+                    );
+                  },
+                ),
+              ),
       ),
     );
   }
 
-  // ─── Android: Material-style indicator ──────────────
+  // ─── Android: Material-style indicator (Zero-Rebuild 120Hz + Cached TransformLayer) ───
   Widget _buildMaterialContent(BuildContext context) {
     return SlideTransition(
       position: _materialPositionFactor!,
@@ -273,12 +307,19 @@ class _PlatformHeaderState extends RefreshIndicatorState<PlatformHeader>
         scale: _materialScaleFactor,
         child: Align(
           alignment: Alignment.topCenter,
-          child: RefreshProgressIndicator(
-            semanticsLabel:
-                MaterialLocalizations.of(context).refreshIndicatorSemanticLabel,
-            value: floating ? null : _materialValueAni.value,
-            valueColor: _materialValueColor,
-            backgroundColor: widget.backgroundColor ?? Colors.white,
+          child: RepaintBoundary(
+            child: AnimatedBuilder(
+              animation: _materialValueAni,
+              builder: (context, _) {
+                return RefreshProgressIndicator(
+                  semanticsLabel: MaterialLocalizations.of(context)
+                      .refreshIndicatorSemanticLabel,
+                  value: floating ? null : _materialValueAni.value,
+                  valueColor: _materialValueColor,
+                  backgroundColor: widget.backgroundColor ?? Colors.white,
+                );
+              },
+            ),
           ),
         ),
       ),
@@ -287,6 +328,9 @@ class _PlatformHeaderState extends RefreshIndicatorState<PlatformHeader>
 
   @override
   void dispose() {
+    _cupertinoProgress.dispose();
+    _cupertinoOffset.dispose();
+    _cupertinoExit.dispose();
     if (!_isApple) {
       _materialValueAni.dispose();
       _materialScaleFactor.dispose();
@@ -297,19 +341,12 @@ class _PlatformHeaderState extends RefreshIndicatorState<PlatformHeader>
 }
 
 // ──────────────────────────────────────────────────────────────────────
-// PlatformFooter — platform-adaptive footer
+// PlatformFooter — platform-adaptive footer with retry interaction
 // ──────────────────────────────────────────────────────────────────────
 
 /// A platform-adaptive load-more footer.
-/// - **iOS**: Minimal text + CupertinoActivityIndicator
-/// - **Android**: Material CircularProgressIndicator
-///
-/// ```dart
-/// SmartScroll(
-///   footer: const PlatformFooter(),
-///   // ...
-/// )
-/// ```
+/// - **iOS**: Minimalist Apple design with CupertinoActivityIndicator and tap-to-retry.
+/// - **Android**: Material 3 CircularProgressIndicator with clear status labels.
 class PlatformFooter extends LoadIndicator {
   const PlatformFooter({
     super.key,
@@ -334,7 +371,11 @@ class PlatformFooter extends LoadIndicator {
 }
 
 class _PlatformFooterState extends LoadIndicatorState<PlatformFooter> {
-  bool get _isApple => _isApplePlatform();
+  bool get _isApple => _isAppleCached;
+
+  /// Resolved once so controllers created in initState are always the ones
+  /// disposed, even if the target platform is overridden at runtime.
+  late final bool _isAppleCached = _isApplePlatform();
 
   @override
   Widget buildContent(BuildContext context, LoadStatus? mode) {
@@ -343,7 +384,7 @@ class _PlatformFooterState extends LoadIndicatorState<PlatformFooter> {
         : _buildMaterialFooter(context, mode);
   }
 
-  // ─── iOS: Clean, minimal — spinner only, no text ───
+  // ─── iOS: Clean, minimal — spinner or subtle label ───
   Widget _buildCupertinoFooter(BuildContext context, LoadStatus? mode) {
     final Color secondaryColor =
         CupertinoColors.secondaryLabel.resolveFrom(context);
@@ -359,21 +400,26 @@ class _PlatformFooterState extends LoadIndicatorState<PlatformFooter> {
           style: TextStyle(
             color: widget.color ?? secondaryColor,
             fontSize: 13,
+            fontWeight: FontWeight.w400,
           ),
         );
         break;
       case LoadStatus.failed:
-        body = Text(
-          widget.failedText ?? 'Tap to retry',
-          style: TextStyle(
-            color: widget.color ?? secondaryColor,
-            fontSize: 13,
+        body = GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: handleFooterTap,
+          child: Text(
+            widget.failedText ?? 'Tap to retry',
+            style: TextStyle(
+              color: widget.color ?? secondaryColor,
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+            ),
           ),
         );
         break;
       case LoadStatus.idle:
       default:
-        // iOS native: nothing visible when idle
         body = const SizedBox.shrink();
         break;
     }
@@ -384,46 +430,82 @@ class _PlatformFooterState extends LoadIndicatorState<PlatformFooter> {
     );
   }
 
-  // ─── Android: Material style with text labels ───
+  // ─── Android: Material 3 style with text labels ───
   Widget _buildMaterialFooter(BuildContext context, LoadStatus? mode) {
-    final Color textColor = widget.color ?? Colors.grey.shade600;
-    final TextStyle style = TextStyle(color: textColor, fontSize: 14);
+    // Theme-aware default so the footer stays legible on dark surfaces
+    // (a fixed grey.shade600 was nearly invisible on dark backgrounds).
+    final Color textColor =
+        widget.color ?? Theme.of(context).colorScheme.onSurfaceVariant;
+    final TextStyle style = TextStyle(
+      color: textColor,
+      fontSize: 14,
+      fontWeight: FontWeight.w400,
+    );
 
     Widget body;
     switch (mode) {
       case LoadStatus.loading:
         body = Row(
           mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
           children: [
             SizedBox(
               width: 20,
               height: 20,
               child: CircularProgressIndicator(
-                strokeWidth: 2,
+                strokeWidth: 2.5,
                 valueColor: AlwaysStoppedAnimation(textColor),
               ),
             ),
-            const SizedBox(width: 10),
-            Text(widget.loadingText ?? 'Loading...', style: style),
+            const SizedBox(width: 12),
+            Flexible(
+              child: Text(
+                widget.loadingText ?? 'Loading...',
+                style: style,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
           ],
         );
         break;
       case LoadStatus.noMore:
-        body = Text(widget.noMoreText ?? 'No more data', style: style);
+        body = Text(
+          widget.noMoreText ?? 'No more data',
+          style: style,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        );
         break;
       case LoadStatus.failed:
-        body = Text(widget.failedText ?? 'Load failed, tap to retry',
-            style: style);
+        body = GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: handleFooterTap,
+          child: Text(
+            widget.failedText ?? 'Load failed, tap to retry',
+            style: style.copyWith(color: Theme.of(context).colorScheme.error),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        );
         break;
       case LoadStatus.idle:
       default:
-        body = Text(widget.idleText ?? 'Pull up to load more', style: style);
+        body = Text(
+          widget.idleText ?? 'Pull up to load more',
+          style: style,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        );
         break;
     }
 
     return SizedBox(
       height: widget.height,
-      child: Center(child: body),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: Center(child: body),
+      ),
     );
   }
 }

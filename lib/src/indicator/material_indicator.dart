@@ -48,45 +48,49 @@ class MaterialClassicHeader extends RefreshIndicator {
 class _MaterialClassicHeaderState
     extends RefreshIndicatorState<MaterialClassicHeader>
     with TickerProviderStateMixin {
-  ScrollPosition? _position;
   Animation<Offset>? _positionFactor;
   Animation<Color?>? _valueColor;
   late AnimationController _scaleFactor;
   late AnimationController _positionController;
   late AnimationController _valueAni;
 
-  @override
-  void initState() {
-    _valueAni = AnimationController(
-        vsync: this,
-        value: 0.0,
-        lowerBound: 0.0,
-        upperBound: 1.0,
-        duration: const Duration(milliseconds: 500));
-    _valueAni.addListener(() {
-      // frequently setState will decline the performance
-      if (mounted && _position!.pixels <= 0) {
-        setState(() {});
-      }
-    });
-    _positionController = AnimationController(
-        vsync: this, duration: const Duration(milliseconds: 300));
-    _scaleFactor = AnimationController(
-        vsync: this,
-        value: 1.0,
-        lowerBound: 0.0,
-        upperBound: 1.0,
-        duration: const Duration(milliseconds: 300));
-    _positionFactor = _positionController.drive(Tween<Offset>(
+  @protected
+  AnimationController createPositionController() {
+    return AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 300),
+    );
+  }
+
+  @protected
+  Animation<Offset> createPositionFactor(AnimationController controller) {
+    return controller.drive(
+      Tween<Offset>(
         begin: const Offset(0.0, -1.0),
-        end: Offset(0.0, widget.height / 44.0)));
-    super.initState();
+        end: Offset(0.0, widget.height / 44.0),
+      ),
+    );
   }
 
   @override
-  void didUpdateWidget(covariant MaterialClassicHeader oldWidget) {
-    _position = Scrollable.of(context).position;
-    super.didUpdateWidget(oldWidget);
+  void initState() {
+    super.initState();
+    _valueAni = AnimationController(
+      vsync: this,
+      value: 0.0,
+      lowerBound: 0.0,
+      upperBound: 1.0,
+      duration: const Duration(milliseconds: 500),
+    );
+    _positionController = createPositionController();
+    _scaleFactor = AnimationController(
+      vsync: this,
+      value: 1.0,
+      lowerBound: 0.0,
+      upperBound: 1.0,
+      duration: const Duration(milliseconds: 300),
+    );
+    _positionFactor = createPositionFactor(_positionController);
   }
 
   @override
@@ -101,13 +105,19 @@ class _MaterialClassicHeaderState
         scale: _scaleFactor,
         child: Align(
           alignment: Alignment.topCenter,
-          child: RefreshProgressIndicator(
-            semanticsLabel: widget.semanticsLabel ??
-                MaterialLocalizations.of(context).refreshIndicatorSemanticLabel,
-            semanticsValue: widget.semanticsValue,
-            value: floating ? null : _valueAni.value,
-            valueColor: _valueColor,
-            backgroundColor: outerColor,
+          child: AnimatedBuilder(
+            animation: _valueAni,
+            builder: (context, _) {
+              return RefreshProgressIndicator(
+                semanticsLabel: widget.semanticsLabel ??
+                    MaterialLocalizations.of(context)
+                        .refreshIndicatorSemanticLabel,
+                semanticsValue: widget.semanticsValue,
+                value: floating ? null : _valueAni.value,
+                valueColor: _valueColor,
+                backgroundColor: outerColor,
+              );
+            },
           ),
         ),
       ),
@@ -117,8 +127,10 @@ class _MaterialClassicHeaderState
   @override
   void onOffsetChange(double offset) {
     if (!floating) {
-      _valueAni.value = offset / configuration!.headerTriggerDistance;
-      _positionController.value = offset / configuration!.headerTriggerDistance;
+      final double progress =
+          (offset / configuration!.headerTriggerDistance).clamp(0.0, 1.0);
+      _valueAni.value = progress;
+      _positionController.value = progress;
     }
   }
 
@@ -142,7 +154,6 @@ class _MaterialClassicHeaderState
   @override
   void didChangeDependencies() {
     final ThemeData theme = Theme.of(context);
-    _position = Scrollable.of(context).position;
     _valueColor = _positionController.drive(
       ColorTween(
         begin: (widget.color ?? theme.primaryColor).withValues(alpha: 0.0),
@@ -194,22 +205,36 @@ class _WaterDropMaterialHeaderState extends _MaterialClassicHeaderState {
   bool _showWater = false;
 
   @override
+  AnimationController createPositionController() {
+    return AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 300),
+      upperBound: 1.0,
+      lowerBound: 0.0,
+      value: 0.0,
+    );
+  }
+
+  @override
+  Animation<Offset> createPositionFactor(AnimationController controller) {
+    return controller.drive(
+      Tween<Offset>(
+        begin: const Offset(0.0, -0.5),
+        end: const Offset(0.0, 1.5),
+      ),
+    );
+  }
+
+  @override
   void initState() {
     super.initState();
     _bezierController = AnimationController(
-        vsync: this,
-        duration: const Duration(milliseconds: 500),
-        upperBound: 1.5,
-        lowerBound: 0.0,
-        value: 0.0);
-    _positionController = AnimationController(
-        vsync: this,
-        duration: const Duration(milliseconds: 300),
-        upperBound: 1.0,
-        lowerBound: 0.0,
-        value: 0.0);
-    _positionFactor = _positionController.drive(Tween<Offset>(
-        begin: const Offset(0.0, -0.5), end: const Offset(0.0, 1.5)));
+      vsync: this,
+      duration: const Duration(milliseconds: 500),
+      upperBound: 1.5,
+      lowerBound: 0.0,
+      value: 0.0,
+    );
   }
 
   @override
@@ -263,37 +288,40 @@ class _WaterDropMaterialHeaderState extends _MaterialClassicHeaderState {
     offset = offset > 80.0 ? 80.0 : offset;
 
     if (!floating) {
-      _bezierController!.value = offset / configuration!.headerTriggerDistance;
-      _valueAni.value = _bezierController!.value;
-      _positionController.value = _bezierController!.value * 0.3;
+      final double bVal =
+          (offset / configuration!.headerTriggerDistance).clamp(0.0, 1.5);
+      _bezierController!.value = bVal;
+      _valueAni.value = bVal.clamp(0.0, 1.0);
+      _positionController.value = (bVal * 0.3).clamp(0.0, 1.0);
       _scaleFactor.value =
-          offset < 40.0 ? 0.0 : (_bezierController!.value - 0.5) * 2 + 0.5;
+          offset < 40.0 ? 0.0 : ((bVal - 0.5) * 2 + 0.5).clamp(0.0, 1.0);
     }
   }
 
   @override
   Widget buildContent(BuildContext context, RefreshStatus? mode) {
+    final Color primaryBg =
+        widget.backgroundColor ?? Theme.of(context).primaryColor;
     return SizedBox(
       height: 100.0,
       child: Stack(
         children: <Widget>[
           CustomPaint(
             painter: _BezierPainter(
-                listener: _bezierController,
-                color:
-                    widget.backgroundColor ?? Theme.of(context).primaryColor),
-            child: Container(),
+              listener: _bezierController,
+              color: primaryBg,
+            ),
+            child: const SizedBox.expand(),
           ),
           CustomPaint(
             painter: _showWater
                 ? _WaterPainter(
                     ratio: widget.distance / widget.height,
-                    color: widget.backgroundColor ??
-                        Theme.of(context).primaryColor,
-                    listener: _positionFactor)
+                    color: primaryBg,
+                    listener: _positionFactor,
+                  )
                 : null,
-            child: _buildIndicator(
-                widget.backgroundColor ?? Theme.of(context).primaryColor),
+            child: _buildIndicator(primaryBg),
           )
         ],
       ),
@@ -304,6 +332,8 @@ class _WaterDropMaterialHeaderState extends _MaterialClassicHeaderState {
 class _WaterPainter extends CustomPainter {
   final Color? color;
   final Animation<Offset>? listener;
+  final Paint _paint = Paint();
+  final Path _path = Path();
 
   Offset get offset => listener!.value;
   final double? ratio;
@@ -313,28 +343,31 @@ class _WaterPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final Paint paint = Paint();
-    paint.color = color!;
-    final Path path = Path();
-    path.moveTo(size.width / 2 - 20.0, offset.dy * 100.0 + 20.0);
-    path.conicTo(
+    _paint.color = color!;
+    _path.reset();
+    _path.moveTo(size.width / 2 - 20.0, offset.dy * 100.0 + 20.0);
+    _path.conicTo(
         size.width / 2,
         offset.dy * 100.0 - 70.0 * (ratio! - offset.dy),
         size.width / 2 + 20.0,
         offset.dy * 100.0 + 20.0,
         10.0 * (ratio! - offset.dy));
-    canvas.drawPath(path, paint);
+    canvas.drawPath(_path, _paint);
   }
 
   @override
   bool shouldRepaint(_WaterPainter oldDelegate) {
-    return this != oldDelegate || offset != oldDelegate.offset;
+    return color != oldDelegate.color ||
+        ratio != oldDelegate.ratio ||
+        offset != oldDelegate.offset;
   }
 }
 
 class _BezierPainter extends CustomPainter {
   final AnimationController? listener;
   final Color? color;
+  final Paint _paint = Paint();
+  final Path _path = Path();
 
   double get value => listener!.value;
 
@@ -343,35 +376,31 @@ class _BezierPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final double middleX = size.width / 2;
-    final Paint paint = Paint();
-    paint.color = color!;
+    _paint.color = color!;
+    _path.reset();
     if (value < 0.5) {
-      final Path path = Path();
-      path.moveTo(0.0, 0.0);
-      path.quadraticBezierTo(middleX, 70.0 * value, size.width, 0.0);
-      canvas.drawPath(path, paint);
+      _path.moveTo(0.0, 0.0);
+      _path.quadraticBezierTo(middleX, 70.0 * value, size.width, 0.0);
+      canvas.drawPath(_path, _paint);
     } else if (value <= 1.0) {
-      final Path path = Path();
       final double offsetY = 60.0 * (value - 0.5) + 20.0;
-      path.moveTo(0.0, 0.0);
-      path.quadraticBezierTo(middleX + 40.0 * (value - 0.5),
+      _path.moveTo(0.0, 0.0);
+      _path.quadraticBezierTo(middleX + 40.0 * (value - 0.5),
           40.0 - 40.0 * value, middleX - 10.0, offsetY);
-      path.lineTo(middleX + 10.0, offsetY);
-      path.quadraticBezierTo(
+      _path.lineTo(middleX + 10.0, offsetY);
+      _path.quadraticBezierTo(
           middleX - 40.0 * (value - 0.5), 40.0 - 40.0 * value, size.width, 0.0);
-      path.moveTo(size.width, 0.0);
-      path.lineTo(0.0, 0.0);
-      canvas.drawPath(path, paint);
+      _path.lineTo(0.0, 0.0);
+      canvas.drawPath(_path, _paint);
     } else {
-      final Path path = Path();
-      path.moveTo(0.0, 0.0);
-      path.conicTo(middleX, 60.0 * (1.5 - value), size.width, 0.0, 5.0);
-      canvas.drawPath(path, paint);
+      _path.moveTo(0.0, 0.0);
+      _path.conicTo(middleX, 60.0 * (1.5 - value), size.width, 0.0, 5.0);
+      canvas.drawPath(_path, _paint);
     }
   }
 
   @override
   bool shouldRepaint(_BezierPainter oldDelegate) {
-    return this != oldDelegate || oldDelegate.value != value;
+    return color != oldDelegate.color || oldDelegate.value != value;
   }
 }
