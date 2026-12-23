@@ -3,26 +3,25 @@
 [![pub package](https://img.shields.io/pub/v/smart_scroll.svg)](https://pub.dev/packages/smart_scroll)
 [![pub points](https://img.shields.io/pub/points/smart_scroll)](https://pub.dev/packages/smart_scroll/score)
 [![pub likes](https://img.shields.io/pub/likes/smart_scroll)](https://pub.dev/packages/smart_scroll)
-[![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-A 120Hz pull-to-refresh, infinite pagination, and O(1)-memory scroll engine for Flutter. Works directly with `ListView`, `GridView`, `CustomScrollView`, `NestedScrollView`, and horizontal carousels.
+Pull-to-refresh and load-more for Flutter lists.
 
-## Highlights
+Wrap a `ListView`, `GridView` or `CustomScrollView` in `SmartScroll`, give it a refresh function and a load-more function, and it handles the gestures, the indicators and the loading, failed and "no more data" states.
 
-- **Controller-less async API (`SmartScroll.async`)** — No `RefreshController` instantiation or disposal for standard feeds. Return `true`/`false` to signal pagination completion, or throw to transition to a retryable error state.
-- **O(1) memory sliding-window pagination (`WindowedPaginationController`)** — Keeps at most `maxItemsInMemory` item models in RAM. Evicted items keep their exact place, and `loadRange` brings them back when the user scrolls to them.
-- **Zero-jump bidirectional scroll (`SmartBidirectionalScroll`)** — Uses Flutter's dual-sliver `center` anchor so prepending variable-height chat or timeline history causes an exact `0.0px` viewport shift.
-- **Fast-fling hydration shield (`FastScrollShield`, `SmartScrollMemoryGovernor`)** — Defers heavy subtree or image hydration when fling velocity exceeds a threshold and trims `ImageCache` on OS memory-pressure notifications.
-- **Velocity-adaptive predictive prefetch** — Scales background load-more lead distance dynamically from smoothed scroll velocity and rolling fetch latency.
-- **120Hz physics & native indicators** — Analytical inverse-hyperbolic `RubberBandMath`, platform-adaptive iOS Cupertino / Android Material 3 indicators, horizontal axis support, and zero per-frame parent rebuilds.
-
-## Core & v1.1 Engine Showcase
-
-Recorded on real 120Hz hardware running [`example/`](example/README.md).
-
-| Controller-less Async (`SmartScroll.async`) | O(1) Memory Benchmark (60/60 RAM Cap) | Zero-Jump Bidirectional Chat (0.0px) |
+| Refresh and load more | Indicators | Grid |
 | :---: | :---: | :---: |
-| <img src="doc/assets/gif/async_quickstart.gif" width="230" alt="SmartScroll.async demo" /> | <img src="doc/assets/gif/memory_benchmark.gif" width="230" alt="O(1) Memory Benchmark demo" /> | <img src="doc/assets/gif/bidirectional_chat.gif" width="230" alt="Bidirectional Chat demo" /> |
+| <img src="doc/assets/gif/async_quickstart.gif" width="230" alt="Pull to refresh and load more in a list" /> | <img src="doc/assets/gif/indicator_presets.gif" width="230" alt="Built-in refresh headers" /> | <img src="doc/assets/gif/ecommerce_grid.gif" width="230" alt="Pull to refresh and load more in a grid" /> |
+
+## Features
+
+- Pull down to refresh, and load more at the end of the list
+- Ready-made headers and footers, including a pair that adapts to the platform, or build your own
+- Loading, empty and error views for the first page
+- Retry after a failed load, by scrolling on or tapping the footer
+- Vertical, horizontal and reversed lists, slivers with app bars, and `NestedScrollView`
+- Two-way loading for chats, and a "second floor" page behind the list
+- Indicator texts in 14 languages
+- Android, iOS, web, macOS, Windows and Linux
 
 ## Installation
 
@@ -30,65 +29,50 @@ Recorded on real 120Hz hardware running [`example/`](example/README.md).
 flutter pub add smart_scroll
 ```
 
-Or add it to `pubspec.yaml`:
+Requires Flutter 3.27 or later.
 
-```yaml
-dependencies:
-  smart_scroll: ^1.1.0
-```
-
-## Quick Start
-
-### Async Mode (Recommended)
-
-`SmartScroll.async` manages the internal controller lifecycle automatically. Returning `true` from `onAsyncLoading` marks the page complete; returning `false` transitions the footer to `noMore`; throwing transitions to `failed`.
+## Quick start
 
 ```dart
 import 'package:flutter/material.dart';
 import 'package:smart_scroll/smart_scroll.dart';
 
-class FeedPage extends StatefulWidget {
-  const FeedPage({super.key});
+class PostsPage extends StatefulWidget {
+  const PostsPage({super.key});
 
   @override
-  State<FeedPage> createState() => _FeedPageState();
+  State<PostsPage> createState() => _PostsPageState();
 }
 
-class _FeedPageState extends State<FeedPage> {
-  final List<String> _items = List.generate(15, (i) => 'Item #${i + 1}');
-  int _page = 1;
+class _PostsPageState extends State<PostsPage> {
+  List<String> _posts = List.generate(20, (i) => 'Post ${i + 1}');
 
   Future<void> _refresh() async {
-    await Future<void>.delayed(const Duration(milliseconds: 800));
-    setState(() {
-      _page = 1;
-      _items
-        ..clear()
-        ..addAll(List.generate(15, (i) => 'Item #${i + 1}'));
-    });
+    await Future<void>.delayed(const Duration(seconds: 1)); // Call your API here.
+    if (!mounted) return;
+    setState(() => _posts = List.generate(20, (i) => 'Post ${i + 1}'));
   }
 
   Future<bool> _loadMore() async {
-    await Future<void>.delayed(const Duration(milliseconds: 800));
+    await Future<void>.delayed(const Duration(seconds: 1)); // Call your API here.
+    if (!mounted) return false;
     setState(() {
-      _page++;
-      final start = _items.length;
-      _items.addAll(List.generate(10, (i) => 'Item #${start + i + 1}'));
+      final start = _posts.length;
+      _posts.addAll(List.generate(20, (i) => 'Post ${start + i + 1}'));
     });
-    return _page < 5;
+    return _posts.length < 100; // false: there is no more data
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      appBar: AppBar(title: const Text('Posts')),
       body: SmartScroll.async(
-        header: PlatformHeader(),
-        footer: const PlatformFooter(),
         onAsyncRefresh: _refresh,
         onAsyncLoading: _loadMore,
         child: ListView.builder(
-          itemCount: _items.length,
-          itemBuilder: (context, index) => ListTile(title: Text(_items[index])),
+          itemCount: _posts.length,
+          itemBuilder: (context, i) => ListTile(title: Text(_posts[i])),
         ),
       ),
     );
@@ -96,222 +80,152 @@ class _FeedPageState extends State<FeedPage> {
 }
 ```
 
-Further pages load as the user nears the end. While the list or grid is too short to scroll, they load one after another until it fills the viewport. This stops at the last page, at a failed load, or when a page adds nothing. If you show placeholder rows before the first page, set `isInitialLoading: true` so they are not mistaken for content. `enablePredictiveLoading: false` turns automatic loading off.
+That is all most screens need. The result of each function decides what is shown:
 
-### Controller Mode
+| Function | Completes | Returns `false` | Throws |
+| :--- | :--- | :--- | :--- |
+| `onAsyncRefresh` | Header closes, load-more starts over | | Header shows "failed", then closes |
+| `onAsyncLoading` | `true`: ready for the next page | Footer shows "no more data" | Footer shows "failed"; scrolling on or tapping it retries |
 
-Pass an explicit `RefreshController` when you need programmatic triggers (`requestRefresh()`, `resetNoData()`) or reactive overscroll listeners (`headerOffsetNotifier`).
+Leave out either function to turn that gesture off.
+
+Pages load shortly before the user reaches the end, and one after another while the list is too short to scroll. Set `enablePredictiveLoading: false` to load only at the end.
+
+## First page: loading, empty and error
+
+Tell `SmartScroll` which state the first page is in, and it shows the matching view instead of the content:
 
 ```dart
-class ControlledFeedPage extends StatefulWidget {
-  const ControlledFeedPage({super.key});
-
-  @override
-  State<ControlledFeedPage> createState() => _ControlledFeedPageState();
-}
-
-class _ControlledFeedPageState extends State<ControlledFeedPage> {
-  final RefreshController _controller = RefreshController();
-  final List<String> _items = List.generate(15, (i) => 'Article #${i + 1}');
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  Future<void> _onRefresh() async {
-    await Future<void>.delayed(const Duration(seconds: 1));
-    if (!mounted) return;
-    _controller.refreshCompleted(resetFooterState: true);
-  }
-
-  Future<void> _onLoading() async {
-    await Future<void>.delayed(const Duration(seconds: 1));
-    if (!mounted) return;
-    setState(() => _items.add('Article #${_items.length + 1}'));
-    _controller.loadComplete();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: SmartScroll(
-        controller: _controller,
-        enablePullDown: true,
-        enablePullUp: true,
-        header: const WaterDropHeader(),
-        footer: const ClassicFooter(),
-        onRefresh: _onRefresh,
-        onLoading: _onLoading,
-        child: ListView.builder(
-          itemCount: _items.length,
-          itemBuilder: (_, i) => ListTile(title: Text(_items[i])),
-        ),
-      ),
-    );
-  }
-}
+SmartScroll.async(
+  isInitialLoading: _isLoading,
+  initialError: _posts.isEmpty ? _error : null,
+  isEmpty: _posts.isEmpty,
+  initialLoadingBuilder: (context) =>
+      const Center(child: CircularProgressIndicator()),
+  initialErrorBuilder: (context, error) =>
+      Center(child: Text('Could not load posts: $error')),
+  emptyBuilder: (context) => const Center(child: Text('No posts yet')),
+  onAsyncRefresh: _refresh,
+  onAsyncLoading: _loadMore,
+  child: ListView.builder(
+    itemCount: _posts.length,
+    itemBuilder: (context, i) => ListTile(title: Text(_posts[i])),
+  ),
+);
 ```
 
-## Indicators
+You load the first page yourself, for example in `initState`. The user can still pull to refresh in the empty and error views.
 
-| Platform Adaptive (iOS / Android) | WaterDrop & Bezier Presets | 120Hz Builder & Offset Notifier |
-| :---: | :---: | :---: |
-| <img src="doc/assets/gif/indicator_adaptive.gif" width="230" alt="Platform Adaptive indicator" /> | <img src="doc/assets/gif/indicator_presets.gif" width="230" alt="WaterDrop and Bezier indicators" /> | <img src="doc/assets/gif/indicator_builder.gif" width="230" alt="120Hz Builder and headerOffsetNotifier" /> |
+If you show placeholder rows in the list instead, set `isInitialLoading: true` meanwhile, so that they are not mistaken for content.
 
-| Indicator | Role | Notes |
-| :--- | :--- | :--- |
-| `PlatformHeader` / `PlatformFooter` | Adaptive | iOS Cupertino winding ticks + haptics; Android Material 3 |
-| `WaterDropHeader` | Header | Elastic droplet animation with status badges |
-| `WaterDropMaterialHeader` | Header | Floating Material-styled droplet |
-| `MaterialClassicHeader` | Header | Elevated Material 3 circular progress indicator (`RefreshStyle.Front`) |
-| `BezierCircleHeader` | Header | Curved bezier surface with radial progress |
-| `ClassicHeader` / `ClassicFooter` | Both | Arrow icon with localized status labels |
-| `TwoLevelHeader` | Header | Deep overscroll gesture to reveal a full-screen second floor |
-| `LinkHeader` / `LinkFooter` | Both | Renders indicator state outside the scroll viewport |
-| `BuilderHeader` / `BuilderFooter` | Custom | Exposes `dragProgress`, `offset`, `triggered`, and `mode` at 120Hz |
+## Using a controller
 
-### Custom 120Hz Indicators
+Create a `RefreshController` to start a refresh from code, or to report results yourself.
 
-`BuilderHeader` and `RefreshController.headerOffsetNotifier` stream overscroll updates via `ValueListenable` without rebuilding the parent widget tree:
+```dart
+final _controller = RefreshController(initialRefresh: true); // refresh on open
+
+SmartScroll.async(
+  controller: _controller,
+  onAsyncRefresh: _refresh,
+  child: list,
+);
+
+_controller.requestRefresh(); // e.g. from a button
+_controller.dispose(); // in State.dispose
+```
+
+With the plain `SmartScroll` constructor, the callbacks do not report a result, so you call the controller when the work is done. Load-more is off by default here:
 
 ```dart
 SmartScroll(
   controller: _controller,
-  header: BuilderHeader(
-    height: 72,
-    builder: (context, data) {
-      return Center(
-        child: Text(
-          data.mode == RefreshStatus.refreshing
-              ? 'Refreshing...'
-              : data.triggered
-                  ? 'Release to refresh'
-                  : 'Pull ${(data.dragProgress.clamp(0.0, 1.0) * 100).round()}%',
-        ),
-      );
-    },
-  ),
-  child: ListView(...),
-);
-
-// Observe drag offset outside the list (e.g. AppBar progress bar)
-ValueListenableBuilder<double>(
-  valueListenable: _controller.headerOffsetNotifier,
-  builder: (context, offset, _) => LinearProgressIndicator(
-    value: (offset / 80.0).clamp(0.0, 1.0),
-  ),
-);
-```
-
-## Real-World Production Patterns
-
-| E-Commerce GridView Pagination | Mailbox Swipe (`Dismissible` + Scroll) | Network Error & Retry Recovery |
-| :---: | :---: | :---: |
-| <img src="doc/assets/gif/ecommerce_grid.gif" width="230" alt="E-Commerce GridView demo" /> | <img src="doc/assets/gif/mailbox_swipe.gif" width="230" alt="Mailbox Swipe Inbox demo" /> | <img src="doc/assets/gif/error_recovery.gif" width="230" alt="Error and Empty Recovery demo" /> |
-
-## Advanced Layouts
-
-| Nested Multi-Tab (`NestedScrollView`) | Horizontal Axis (`Axis.horizontal`) | Second Floor (`TwoLevelHeader`) |
-| :---: | :---: | :---: |
-| <img src="doc/assets/gif/nested_tabs.gif" width="230" alt="Nested Multi-Tab demo" /> | <img src="doc/assets/gif/horizontal_axis.gif" width="230" alt="Horizontal Axis SmartScroll demo" /> | <img src="doc/assets/gif/two_level.gif" width="230" alt="TwoLevel Second Floor demo" /> |
-
-## Engine Guides
-
-### O(1) Memory Pagination & Fast-Scroll Shield
-
-Combine `WindowedPaginationController`, `FastScrollShield`, and `SmartScrollMemoryGovernor` for long, media-heavy feeds:
-
-```dart
-late final _windowController = WindowedPaginationController<Post>(
-  initialItems: initialPosts,
-  maxItemsInMemory: 60,
-  estimatedItemExtent: 112.0,
-  // Brings evicted posts back when the user scrolls to them.
-  loadRange: (start, count) => api.fetchPosts(offset: start, limit: count),
-);
-
-SmartScrollMemoryGovernor(
-  child: SmartScroll.async(
-    controller: _refreshController,
-    onAsyncLoading: () async {
-      final posts = await api.fetchPosts(
-        offset: _windowController.totalVirtualCount,
-        limit: 20,
-      );
-      _windowController.appendPage(posts);
-      return posts.length == 20; // false: no more data
-    },
-    slivers: [
-      WindowedSliverList<Post>(
-        controller: _windowController,
-        keyOf: (post, _) => post.id,
-        placeholderBuilder: (context, index) => const PostSkeletonCard(),
-        itemBuilder: (context, post, virtualIndex, windowIndex) {
-          return FastScrollShield(
-            velocityThreshold: 2600.0,
-            placeholder: const PostSkeletonCard(),
-            child: HeavyMediaPostCard(post: post),
-          );
-        },
-      ),
-    ],
-  ),
-);
-```
-
-- `WindowedSliverList` listens to the controller itself and measures variable-height items. Set `itemExtent` when every item has the same extent.
-- Ranges start at a multiple of `restorePageSize` (a quarter of `maxItemsInMemory` by default), so they map to a page-based API. Failed loads are retried automatically; `restoreError` and `retryRestore()` let you show and retry them.
-- **Without `loadRange`, evicted items leave empty space** until you restore them with `prependPage`, `appendPage` or `setWindowAt`.
-- Item models and widgets are capped. Extents are not: they take 16 bytes per item, about 1.6 MB for 100,000 items.
-- After a jump into items that were never measured, visible rows can shift once when the items load, because their real heights replace the estimate.
-
-### Zero-Jump Bidirectional Chat
-
-`SmartBidirectionalScroll` anchors `trailingItems[0]` at the viewport's `center` sliver so prepending variable-height items to `leadingItems` expands upward with `0.0px` shift:
-
-```dart
-SmartBidirectionalScroll<ChatMessage>(
-  leadingItems: _olderMessages,
-  trailingItems: _newerMessages,
-  onAsyncLoadOlder: _fetchOlderHistory,
-  onAsyncLoadNewer: _fetchNewerMessages,
-  footer: const PlatformFooter(),
-  itemBuilder: (context, message, relativeIndex) {
-    return ChatBubble(message: message);
+  enablePullUp: true,
+  onRefresh: () async {
+    await _fetchFirstPage();
+    _controller.refreshCompleted(resetFooterState: true);
   },
+  onLoading: () async {
+    final hasMore = await _fetchNextPage();
+    hasMore ? _controller.loadComplete() : _controller.loadNoData();
+  },
+  child: list,
 );
 ```
 
-- Older items load automatically when the user scrolls within `olderPreloadDistance` (400 px by default) of the oldest one. Set it to `0` to load only on a pull.
-- A load that adds nothing to `leadingItems` is taken as the end of the history. After that, only a pull past the edge asks again. A failed load is retried by the next drag.
-- Give the widget a different `key` for each conversation.
+Call `refreshFailed()` or `loadFailed()` when a request fails, otherwise the indicator keeps spinning.
 
-### Global Configuration & Velocity-Adaptive Prefetch
+## Headers and footers
 
-Wrap `MaterialApp` in `RefreshConfiguration` to share defaults across every `SmartScroll` descendant:
+```dart
+SmartScroll.async(
+  header: const WaterDropHeader(),
+  footer: const ClassicFooter(),
+  onAsyncRefresh: _refresh,
+  onAsyncLoading: _loadMore,
+  child: list,
+);
+```
+
+Without these, iOS gets `ClassicHeader`, other platforms get `MaterialClassicHeader`, and the footer is `ClassicFooter`.
+
+| Header | Look |
+| :--- | :--- |
+| `PlatformHeader` | Cupertino spinner on iOS and macOS, Material elsewhere |
+| `ClassicHeader` | Arrow icon with a text |
+| `MaterialClassicHeader` | Material spinner floating above the list |
+| `WaterDropHeader` | Drop that stretches while pulling |
+| `WaterDropMaterialHeader` | Material spinner in a falling drop |
+| `BezierHeader`, `BezierCircleHeader` | Curved background |
+| `TwoLevelHeader` | Opens a [second floor](#second-floor) |
+| `LinkHeader` | Shows the state in a widget outside the list |
+| `BuilderHeader`, `CustomHeader` | Your own |
+
+| Footer | Look |
+| :--- | :--- |
+| `ClassicFooter` | Icon with a text |
+| `PlatformFooter` | Cupertino or Material spinner |
+| `LinkFooter` | Shows the state in a widget outside the list |
+| `BuilderFooter`, `CustomFooter` | Your own |
+
+`loadStyle` controls when a footer takes up space: `ShowAlways`, `HideAlways` or `ShowWhenLoading`.
+
+### Your own header
+
+`BuilderHeader` gives you the state and how far the user has pulled:
+
+```dart
+BuilderHeader(
+  height: 72,
+  builder: (context, data) => Center(
+    child: Text(
+      data.mode == RefreshStatus.refreshing
+          ? 'Refreshing...'
+          : data.triggered
+              ? 'Release to refresh'
+              : 'Pull down',
+    ),
+  ),
+);
+```
+
+`data.dragProgress` runs from 0 to 1 at the trigger point and beyond, for driving an animation. To follow the pull outside the list, listen to `RefreshController.headerOffsetNotifier`.
+
+### Defaults for the whole app
 
 ```dart
 RefreshConfiguration(
   headerBuilder: () => PlatformHeader(),
   footerBuilder: () => const PlatformFooter(),
-  headerTriggerDistance: 80.0,
-  enablePredictiveLoading: true,
-  enableVelocityAdaptivePrefetch: true,
-  preloadThreshold: 240.0,
-  estimatedFetchDuration: const Duration(milliseconds: 450),
-  maxPredictiveThreshold: 2400.0,
-  enableRefreshVibrate: true,
-  enableScrollWhenRefreshCompleted: true,
-  enableLoadingWhenFailed: true,
-  child: MaterialApp(
-    // ...
-  ),
+  headerTriggerDistance: 80, // how far to pull before a refresh starts
+  hideFooterWhenNotFull: true, // hide the footer while the list is short
+  child: MaterialApp(home: home),
 );
 ```
 
-### Localization
+### Languages
+
+Add the delegate to translate the indicator texts. Supported are `de`, `en`, `es`, `fr`, `it`, `ja`, `ko`, `nl`, `pt`, `ru`, `sv`, `uk`, `vi` and `zh` (simplified and traditional).
 
 ```dart
 MaterialApp(
@@ -321,45 +235,39 @@ MaterialApp(
     GlobalMaterialLocalizations.delegate,
     GlobalCupertinoLocalizations.delegate,
   ],
-  supportedLocales: const [
-    Locale('en'),
-    Locale('zh'),
-    Locale('vi'),
-  ],
+  supportedLocales: const [Locale('en'), Locale('vi')],
+  home: home,
 );
 ```
 
-## Full Example Catalog (18 Interactive Demos)
+You can also pass texts directly, such as `ClassicHeader(idleText: 'Pull down')`.
 
-See [`example/README.md`](example/README.md) for all **17 recorded GIFs** (including Predictive Pre-fetch Feed, Physics Studio, Live Crypto Ticker, Catalog Search & Filter, and Sliver Hero Composition).
+## Layouts
 
-```bash
-cd example && flutter pub get && flutter run
-```
+| App bar with tabs | Horizontal | Second floor | Chat |
+| :---: | :---: | :---: | :---: |
+| <img src="doc/assets/gif/nested_tabs.gif" width="180" alt="Tabs in a NestedScrollView" /> | <img src="doc/assets/gif/horizontal_axis.gif" width="180" alt="Horizontal list" /> | <img src="doc/assets/gif/two_level.gif" width="180" alt="Second floor" /> | <img src="doc/assets/gif/bidirectional_chat.gif" width="180" alt="Chat that loads older messages" /> |
 
-## ScrollView Child Rules
+### Pass the list directly
 
-Pass a direct `ScrollView` (`ListView`, `GridView`, `CustomScrollView`) as `child` so `SmartScroll` can extract its slivers cleanly:
+`SmartScroll` adds its header and footer to the list you pass as `child`, so the list must not be wrapped in another widget. Put wrappers outside:
 
 ```dart
-// Preferred: wrap SmartScroll in Scrollbar
+// Right
 Scrollbar(
-  child: SmartScroll.async(
-    onAsyncRefresh: _refresh,
-    child: ListView.builder(...),
-  ),
+  child: SmartScroll.async(onAsyncRefresh: _refresh, child: ListView()),
 );
 
-// Avoid: wrapping the ScrollView before passing it to SmartScroll
+// Wrong: SmartScroll cannot see the list
 SmartScroll.async(
   onAsyncRefresh: _refresh,
-  child: Scrollbar(
-    child: ListView.builder(...),
-  ),
+  child: Scrollbar(child: ListView()),
 );
 ```
 
-### App bars and custom slivers
+Direction, `reverse` and padding are taken from the list. For a horizontal one, set `scrollDirection: Axis.horizontal` on it.
+
+### App bars and slivers
 
 Pass `slivers` to combine app bars, banners and lists. The header opens below the pinned bars at the start, and the footer comes last:
 
@@ -367,47 +275,131 @@ Pass `slivers` to combine app bars, banners and lists. The header opens below th
 SmartScroll.async(
   onAsyncRefresh: _refresh,
   onAsyncLoading: _loadMore,
-  isEmpty: posts.isEmpty,
-  emptyBuilder: (context) => const EmptyView(),
   slivers: [
     const SliverAppBar(title: Text('Posts'), pinned: true),
-    const SliverToBoxAdapter(child: PromoBanner()),
+    const SliverToBoxAdapter(child: Text('Banner')),
     SliverList.builder(
-      itemCount: posts.length,
-      itemBuilder: (context, index) => PostTile(posts[index]),
+      itemCount: _posts.length,
+      itemBuilder: (context, i) => ListTile(title: Text(_posts[i])),
     ),
   ],
 );
 ```
 
-- `SliverAppBar`, `CupertinoSliverNavigationBar` and `SliverPersistentHeader` at the start stay visible while the loading, empty or error view replaces the rest.
-- A bar wrapped in your own widget cannot be recognized. Set `leadingSliverCount` to the number of slivers at the start that are pinned bars.
-- List the bar and the content separately. If both are in one `SliverMainAxisGroup`, a header that takes up space opens above the group and pushes the bar down.
-- With both `slivers` and `child`, the slivers of `child` follow those in `slivers`.
-- To use `center` or `anchor`, pass a `CustomScrollView` as `child`. The header then opens before its first sliver.
+- App bars at the start stay visible in the loading, empty and error views.
+- An app bar wrapped in your own widget cannot be recognized. Set `leadingSliverCount` to the number of slivers at the start that are pinned bars.
+- List the bar and the content separately. If both are in one `SliverMainAxisGroup`, a header that takes up space pushes the bar down.
+- With both `slivers` and `child`, the slivers of `child` come after those in `slivers`.
+- To use `center` or `anchor`, pass a `CustomScrollView` as `child`.
 
-For animated or reorderable lists, place `SliverAnimatedList` or `SliverReorderableList` inside a `CustomScrollView`.
+In a `NestedScrollView`, put one `SmartScroll` in each tab, as in the [tabs demo](example/lib/screens/nested_tab_profile_screen.dart).
 
-## API Reference
+### Second floor
+
+Pulling further than for a refresh opens a full page behind the list:
+
+```dart
+SmartScroll(
+  controller: _controller,
+  enableTwoLevel: true,
+  header: const TwoLevelHeader(twoLevelWidget: SecondFloor()),
+  onRefresh: () async {
+    await _refresh();
+    _controller.refreshCompleted();
+  },
+  onTwoLevel: (isOpen) => debugPrint('Second floor open: $isOpen'),
+  child: list,
+);
+```
+
+Call `_controller.twoLevelComplete()` to close it.
+
+### Chats
+
+`SmartBidirectionalScroll` loads in both directions. Older messages are added above without moving the ones on screen:
+
+```dart
+SmartBidirectionalScroll<Message>(
+  key: ValueKey(chatId), // a new key for each chat
+  leadingItems: _olderMessages, // newest first
+  trailingItems: _newerMessages, // oldest first
+  onAsyncLoadOlder: _loadOlder,
+  onAsyncLoadNewer: _loadNewer,
+  itemBuilder: (context, message, index) => MessageBubble(message),
+);
+```
+
+- Older messages load when the user comes within `olderPreloadDistance` (400 px) of the oldest one. Set it to `0` to load only on a pull.
+- A load that adds nothing to `leadingItems` counts as the end of the history. After that, only a pull asks again. A failed load is retried by the next drag.
+
+## Advanced: very long lists
+
+Most apps can skip this section. `ListView.builder` already builds only the items near the screen. As a rule of thumb, you need nothing more below 10,000 items.
+
+Beyond that, `WindowedPaginationController` can limit how many items are kept in memory. It drops the data of items far from the screen and calls `loadRange` to fetch them again when the user scrolls back:
+
+```dart
+final _posts = WindowedPaginationController<Post>(
+  maxItemsInMemory: 120,
+  loadRange: (start, count) => api.fetchPosts(offset: start, limit: count),
+);
+
+SmartScroll.async(
+  onAsyncLoading: () async {
+    final page =
+        await api.fetchPosts(offset: _posts.totalVirtualCount, limit: 20);
+    _posts.appendPage(page);
+    return page.length == 20;
+  },
+  slivers: [
+    WindowedSliverList<Post>(
+      controller: _posts,
+      keyOf: (post, index) => post.id,
+      placeholderBuilder: (context, index) => const SizedBox(height: 120),
+      itemBuilder: (context, post, index, windowIndex) => PostTile(post),
+    ),
+  ],
+);
+```
+
+- It limits the data of your items, not images. Flutter keeps those in its own `ImageCache`.
+- Without `loadRange`, dropped items leave empty space.
+- Set `itemExtent` if all items have the same size. Otherwise, items that were never on screen can shift once when they load, because their real size replaces the estimate.
+
+Two more helpers exist for lists with heavy items: `FastScrollShield` shows a placeholder during very fast scrolling, and `SmartScrollMemoryGovernor` limits the image cache of the app.
+
+## Example app
+
+[`example/`](example/README.md) has 18 demos, most of them with a recording.
+
+```bash
+cd example
+flutter pub get
+flutter run
+```
+
+## API overview
+
+The [API documentation](https://pub.dev/documentation/smart_scroll/latest/) lists everything. The most used parts:
 
 <details>
 <summary>SmartScroll</summary>
 
-| Property | Type | Default | Description |
-| :--- | :--- | :--- | :--- |
-| `child` | `Widget?` | `null` | Direct `ScrollView` (`ListView`, `GridView`, `CustomScrollView`) |
-| `slivers` | `List<Widget>?` | `null` | Slivers between header and footer, before those of `child` |
-| `leadingSliverCount` | `int?` | Detected | How many slivers at the start are pinned app bars |
-| `controller` | `RefreshController` | Auto in `.async` | Controls refresh/load state and reactive offset notifiers |
-| `header` / `footer` | `Widget?` | `RefreshConfiguration` | Refresh header and load-more footer indicators |
-| `enablePullDown` | `bool` | `true` | Enable pull-to-refresh |
-| `enablePullUp` | `bool` | `false` | Enable load-more pagination |
-| `enableTwoLevel` | `bool` | `false` | Enable deep pull-down second floor |
-| `onRefresh` / `onLoading` | `VoidCallback?` | `null` | Manual-controller callbacks |
-| `onAsyncRefresh` | `Future<void> Function()?` | `null` | Async refresh with automatic completion and failure handling |
-| `onAsyncLoading` | `Future<bool> Function()?` | `null` | Async load-more (`true` = more pages, `false` = `noMore`, throw = `failed`) |
-| `refreshTimeout` / `loadTimeout` | `Duration?` | `null` | Automatically fails stuck requests after the given duration |
-| `scrollDirection` | `Axis?` | `Axis.vertical` | Supports `Axis.vertical` and `Axis.horizontal` |
+| Property | Default | Description |
+| :--- | :--- | :--- |
+| `child` | | The list, grid or `CustomScrollView` |
+| `slivers` | | Slivers between header and footer, before those of `child` |
+| `leadingSliverCount` | Detected | How many slivers at the start are pinned app bars |
+| `header`, `footer` | From `RefreshConfiguration` | The indicators |
+| `controller` | Created by `.async` | Starts a refresh or load, and reports results |
+| `onAsyncRefresh`, `onAsyncLoading` | | Functions whose result sets the state |
+| `onRefresh`, `onLoading` | | Callbacks for use with a controller |
+| `enablePullDown` | `true`; `.async`: if `onAsyncRefresh` is set | Pull to refresh |
+| `enablePullUp` | `false`; `.async`: if `onAsyncLoading` is set | Load more |
+| `enablePredictiveLoading` | `.async`: if `onAsyncLoading` is set | Load before the end is reached |
+| `isInitialLoading`, `initialError`, `isEmpty` | | State of the first page |
+| `refreshTimeout`, `loadTimeout` | None | Fail a request that takes longer |
+| `enableTwoLevel`, `onTwoLevel` | `false` | Second floor |
 
 </details>
 
@@ -416,36 +408,21 @@ For animated or reorderable lists, place `SliverAnimatedList` or `SliverReordera
 
 | Member | Description |
 | :--- | :--- |
-| `requestRefresh()` / `requestLoading()` | Programmatically trigger refresh or load-more |
-| `refreshCompleted({bool resetFooterState = false})` | Complete refresh, optionally resetting `noMore` |
-| `refreshFailed()` / `refreshToIdle()` | Transition header to failed or idle |
-| `loadComplete()` / `loadFailed()` / `loadNoData()` | Transition footer state |
-| `resetNoData()` / `resetAll()` | Reset no-data state or reset both indicators to idle |
-| `twoLevelComplete()` | Close an open second floor view |
-| `headerOffsetNotifier` / `footerOffsetNotifier` | `ValueListenable<double>` reporting live overscroll pixels |
+| `requestRefresh()`, `requestLoading()` | Start a refresh or load from code |
+| `refreshCompleted()`, `refreshFailed()`, `refreshToIdle()` | End a refresh |
+| `loadComplete()`, `loadFailed()`, `loadNoData()` | End a load |
+| `resetNoData()`, `resetAll()` | Allow loading again, or reset both indicators |
+| `twoLevelComplete()` | Close the second floor |
+| `headerOffsetNotifier`, `footerOffsetNotifier` | How far the user has pulled, in pixels |
 
 </details>
 
-<details>
-<summary>v1.1 Engine Classes</summary>
+## Upgrading from 1.0.x
 
-| Class | Purpose |
-| :--- | :--- |
-| `WindowedPaginationController<T>` | Caps live models in RAM at `maxItemsInMemory` and restores evicted items through `loadRange` |
-| `WindowedSliverList<T>` | Shows a windowed list without recreating or moving mounted items |
-| `SmartBidirectionalScroll<T>` | Dual-sliver `center` anchor timeline with `0.0px` shift on prepend |
-| `FastScrollShield` | Renders `placeholder` while fling velocity exceeds `velocityThreshold` |
-| `SmartScrollMemoryGovernor` | Trims `ImageCache` automatically on OS `didHaveMemoryPressure` |
-| `RubberBandMath` | Analytical inverse-hyperbolic Apple UIKit rubber-band elasticity utilities |
+Every public class of 1.0.x is still there, and `SmartScroll.async` is optional. One default changed: `enableScrollWhenRefreshCompleted` in `RefreshConfiguration` is now `true`, so the list can be scrolled while the header closes. The [changelog](CHANGELOG.md) lists all changes.
 
-</details>
+## Contributing and license
 
-## Upgrading from v1.0.x
+Contributions are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md). The license is in [LICENSE](LICENSE).
 
-v1.1 is backward-compatible with v1.0.x. All existing `SmartScroll`, `RefreshController`, `RefreshConfiguration`, and indicator APIs remain unchanged. You can adopt `SmartScroll.async`, `enableVelocityAdaptivePrefetch`, `WindowedPaginationController`, and `SmartBidirectionalScroll` incrementally.
-
-## Contributing & License
-
-Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
-
-Originally inspired by [flutter_pulltorefresh](https://github.com/peng8350/flutter_pulltorefresh) and [SmartRefreshLayout](https://github.com/scwang90/SmartRefreshLayout). Licensed under the [MIT License](LICENSE).
+Based on [flutter_pulltorefresh](https://github.com/peng8350/flutter_pulltorefresh), and inspired by [SmartRefreshLayout](https://github.com/scwang90/SmartRefreshLayout).

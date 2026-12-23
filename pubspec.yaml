@@ -1,7 +1,7 @@
 name: smart_scroll
 description: >-
-  A 120Hz Flutter scroll, pull-to-refresh, and O(1)-memory infinite pagination engine
-  with Apple rubber-band physics, zero-jump bidirectional chat, and adaptive prefetch.
+  Pull-to-refresh and load-more for ListView, GridView and CustomScrollView, with
+  ready-made and custom indicators, and loading, empty and error states.
 version: 1.1.0
 homepage: https://github.com/QuangNH0606/smart_scroll
 repository: https://github.com/QuangNH0606/smart_scroll
@@ -15,18 +15,18 @@ topics:
   - loading
 
 screenshots:
-  - description: 'SmartScroll Studio v1.1 interactive showcase hub'
+  - description: 'Home screen of the example app'
     path: doc/assets/studio_home.png
-  - description: 'O(1) memory sliding-window pagination and 120Hz benchmark'
+  - description: 'Very long list that keeps a limited number of items in memory'
     path: doc/assets/memory_benchmark.png
-  - description: 'Zero-jump bidirectional chat timeline with dual-sliver center anchor'
+  - description: 'Chat that loads older messages above the visible ones'
     path: doc/assets/bidirectional_chat.png
-  - description: 'Built-in 120Hz indicators gallery and presets'
+  - description: 'Built-in refresh headers'
     path: doc/assets/indicator_gallery.png
 
 environment:
   sdk: '>=3.3.4 <4.0.0'
-  flutter: ">=1.17.0"
+  flutter: ">=3.27.0"
 
 dependencies:
   flutter:
